@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prepare Agreement | Ganetika Capital Partners</title>
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="preconnect" href="https://whgsolhymmnraavyqvii.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/jpeg" sizes="32x32" href="/favicon.jpg" />
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" defer></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+    <script src="/js/signing-config.js" defer></script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F1EEE8;
+        }
+        h1, h2, h3 { font-family: 'EB Garamond', serif; }
+        .bg-white { background-color: #FAF8F5 !important; }
+        .bg-primary-dark { background-color: #0E233D; }
+        .text-primary-dark { color: #0E233D; }
+        .text-gold { color: #85652B; }
+        .border-gold { border-color: #C4984F; }
+
+        .pdf-page-wrapper {
+            position: relative;
+            margin: 0 auto 24px auto;
+            background: #FFFFFF;
+            box-shadow: 0 4px 18px rgba(14, 35, 61, 0.12);
+            border: 1px solid #DDDAD5;
+            user-select: none;
+        }
+        .pdf-page-wrapper.placement-armed {
+            cursor: crosshair;
+        }
+        .pdf-overlay-layer {
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+        }
+        .placed-field {
+            position: absolute;
+            border-radius: 4px;
+            border-width: 2px;
+            border-style: dashed;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: move;
+            box-sizing: border-box;
+            transition: box-shadow 0.12s ease;
+        }
+        .placed-field:hover,
+        .placed-field.selected {
+            box-shadow: 0 0 0 2px rgba(14, 35, 61, 0.25);
+            border-style: solid;
+            z-index: 20;
+        }
+        .field-pill {
+            position: absolute;
+            top: -19px;
+            left: -2px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #FFFFFF;
+            padding: 1px 6px;
+            border-radius: 3px 3px 0 0;
+            white-space: nowrap;
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            pointer-events: none;
+        }
+        .field-delete-btn {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            background: #DC2626;
+            color: #FFFFFF;
+            font-size: 12px;
+            line-height: 1;
+            font-weight: 700;
+            border: 2px solid #FFFFFF;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+        }
+        .field-resize-handle {
+            position: absolute;
+            right: -5px;
+            bottom: -5px;
+            width: 12px;
+            height: 12px;
+            background: #0E233D;
+            border: 2px solid #FFFFFF;
+            border-radius: 2px;
+            cursor: nwse-resize;
+            z-index: 25;
+        }
+        .tool-btn.active {
+            background-color: #0E233D !important;
+            color: #FAF8F5 !important;
+            border-color: #C4984F !important;
+        }
+    </style>
+</head>
+<body class="text-ink min-h-screen flex flex-col">
+    <a href="#main-content" class="skip-link">Skip to content</a>
+
+    <header id="main-header" class="sticky top-0 z-50 bg-white border-b border-rule shadow-sm">
+        <div class="max-w-[1600px] mx-auto px-4 md:px-6 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-4">
+                <a href="/portal/admin/" class="flex items-center gap-2 text-sm font-semibold text-primary-dark hover:text-gold transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    <span>Admin Portal</span>
+                </a>
+                <span class="text-rule">|</span>
+                <div class="flex items-center gap-2">
+                    <img draggable="false" src="/logo.webp" alt="Ganetika" class="h-7 object-contain">
+                    <span class="font-serif text-lg font-bold text-primary-dark hidden sm:inline">Prepare Agreement</span>
+                </div>
+            </div>
+
+            <div id="builder-header-actions" class="hidden flex items-center flex-wrap gap-2">
+                <div class="flex items-center bg-panel border border-rule rounded-lg px-2 py-1 text-xs">
+                    <button type="button" id="zoom-out-btn" class="px-2 py-1 hover:text-primary-dark font-bold" title="Zoom Out">-</button>
+                    <span id="zoom-label" class="px-2 font-semibold text-primary-dark">100%</span>
+                    <button type="button" id="zoom-in-btn" class="px-2 py-1 hover:text-primary-dark font-bold" title="Zoom In">+</button>
+                </div>
+                <span id="page-count-badge" class="text-xs font-semibold text-gray-500 px-2">0 pages</span>
+                <button type="button" id="save-draft-btn" class="px-4 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-primary-dark text-xs font-semibold transition cursor-pointer">
+                    Save Draft
+                </button>
+                <button type="button" id="send-envelope-btn" class="px-4 py-2 rounded-lg bg-primary-dark hover:bg-gold text-white text-xs font-semibold transition shadow-sm cursor-pointer">
+                    Send for Signatures
+                </button>
+                <button type="button" id="sign-and-send-btn" class="hidden px-4 py-2 rounded-lg border border-gold bg-[#C4984F] text-[#0E233D] hover:bg-primary-dark hover:text-white text-xs font-bold transition shadow-sm cursor-pointer">
+                    Sign Now &amp; Send
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content" tabindex="-1" class="flex-grow flex flex-col">
+        <!-- Auth Loading -->
+        <div id="auth-loading-section" class="flex flex-col items-center justify-center py-24">
+            <svg class="animate-spin h-8 w-8 text-[#C4984F] mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-gray-500 text-sm font-medium">Verifying administrator session...</p>
+        </div>
+
+        <!-- Login Screen -->
+        <section id="login-section" class="hidden w-full max-w-md mx-auto my-16 bg-white rounded-xl shadow-xl border border-rule p-8">
+            <div class="text-center mb-8">
+                <img draggable="false" src="/logo.webp" alt="Ganetika Logo" class="h-10 mx-auto object-contain mb-4">
+                <h1 class="text-3xl font-bold text-primary-dark">Admin Sign In</h1>
+                <p class="text-gray-500 text-sm mt-2">Sign in with your administrator Google account to prepare agreements.</p>
+            </div>
+            <div id="login-error-container" class="hidden p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm mb-4">
+                <p id="login-error-text"></p>
+            </div>
+            <div id="google-login-btn-container" class="flex justify-center w-full min-h-[44px]"></div>
+        </section>
+
+        <!-- Builder Workspace -->
+        <section id="builder-section" class="hidden flex-grow flex flex-col lg:flex-row max-w-[1600px] w-full mx-auto">
+            <!-- Left Sidebar -->
+            <aside class="w-full lg:w-[390px] lg:flex-shrink-0 bg-white border-r border-rule p-5 space-y-6 lg:max-h-[calc(100vh-61px)] lg:overflow-y-auto">
+                <div id="builder-alert" class="hidden p-3.5 rounded-lg text-xs border"></div>
+
+                <!-- 1. PDF & Details -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-primary-dark">1. Agreement PDF</h2>
+                        <span id="draft-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded bg-panel text-primary-dark border border-rule">Editing Draft</span>
+                    </div>
+
+                    <div>
+                        <label for="env-pdf-input" class="block text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Upload PDF File</label>
+                        <input type="file" id="env-pdf-input" accept="application/pdf" class="w-full text-xs text-gray-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-primary-dark file:text-white hover:file:bg-[#C4984F] cursor-pointer">
+                        <p id="current-pdf-note" class="text-[11px] text-gray-500 mt-1 hidden"></p>
+                    </div>
+
+                    <div>
+                        <label for="env-title" class="block text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Agreement Title</label>
+                        <input type="text" id="env-title" placeholder="e.g. Ganetika Fund I - Subscription Agreement" class="w-full px-3 py-2 rounded-lg border border-rule bg-white text-sm focus:outline-none focus:border-gold">
+                    </div>
+
+                    <div>
+                        <label for="env-message" class="block text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Note to Signers (optional)</label>
+                        <textarea id="env-message" rows="2" placeholder="Please review and execute at your earliest convenience." class="w-full px-3 py-2 rounded-lg border border-rule bg-white text-xs focus:outline-none focus:border-gold"></textarea>
+                    </div>
+                </div>
+
+                <hr class="border-rule">
+
+                <!-- 2. Signing Order -->
+                <div class="space-y-2.5">
+                    <h2 class="text-lg font-bold text-primary-dark">2. Signing Order</h2>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="mode-sequential-btn" class="p-2.5 rounded-lg border-2 border-[#0E233D] bg-[#0E233D] text-white text-left transition cursor-pointer">
+                            <div class="text-xs font-bold">In Order</div>
+                            <div class="text-[10px] opacity-85 mt-0.5">#1 signs, then #2...</div>
+                        </button>
+                        <button type="button" id="mode-parallel-btn" class="p-2.5 rounded-lg border border-rule bg-panel text-primary-dark text-left transition cursor-pointer">
+                            <div class="text-xs font-bold">Any Order</div>
+                            <div class="text-[10px] text-gray-500 mt-0.5">Everyone at once</div>
+                        </button>
+                    </div>
+                    <p id="mode-helper-text" class="text-[11px] text-gray-500">
+                        Signers #2+ receive an FYI link immediately to view live progress while waiting for their turn.
+                    </p>
+                </div>
+
+                <hr class="border-rule">
+
+                <!-- 3. Signers -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-lg font-bold text-primary-dark">3. Signers</h2>
+                        <button type="button" id="add-gp-btn" class="text-[11px] font-semibold px-2.5 py-1 rounded border border-gold text-primary-dark hover:bg-panel transition cursor-pointer">
+                            + Add Myself (GP)
+                        </button>
+                    </div>
+
+                    <div id="signers-list" class="space-y-2">
+                        <!-- Signer cards rendered dynamically -->
+                    </div>
+
+                    <!-- Add Signer Mini Form -->
+                    <div class="p-3 rounded-lg bg-panel border border-rule space-y-2">
+                        <div class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Add Signer (LP or GP)</div>
+                        <select id="partner-preset-select" class="w-full px-2.5 py-1.5 rounded border border-rule bg-white text-xs">
+                            <option value="">-- Select from Approved Partners (optional) --</option>
+                        </select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="new-signer-name" placeholder="Full Name" class="px-2.5 py-1.5 rounded border border-rule bg-white text-xs">
+                            <select id="new-signer-role" class="px-2.5 py-1.5 rounded border border-rule bg-white text-xs">
+                                <option value="lp">LP (Limited Partner)</option>
+                                <option value="gp">GP (General Partner)</option>
+                            </select>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="email" id="new-signer-email" placeholder="partner@company.com" class="flex-1 px-2.5 py-1.5 rounded border border-rule bg-white text-xs">
+                            <button type="button" id="add-signer-btn" class="px-3 py-1.5 rounded bg-primary-dark text-white text-xs font-semibold hover:bg-[#C4984F] transition cursor-pointer">Add</button>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="border-rule">
+
+                <!-- 4. Field Placeholders -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-primary-dark">4. Placeholders</h2>
+                        <span id="active-signer-pill" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-panel text-primary-dark border border-rule">Select a signer</span>
+                    </div>
+                    <p class="text-[11px] text-gray-500">
+                        Pick a signer above, select a placeholder below, then click anywhere on the PDF page to drop it. Drag to move or resize.
+                    </p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-tool="signature" class="tool-btn px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
+                            ✍ Signature
+                        </button>
+                        <button type="button" data-tool="initials" class="tool-btn px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
+                            AB Initials
+                        </button>
+                        <button type="button" data-tool="date" class="tool-btn px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
+                            📅 Date Signed
+                        </button>
+                        <button type="button" data-tool="name" class="tool-btn px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
+                            👤 Full Name
+                        </button>
+                        <button type="button" data-tool="text" class="tool-btn col-span-2 px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
+                            📝 Custom Text / Entity / Title
+                        </button>
+                    </div>
+                    <div id="placement-status-hint" class="hidden p-2.5 rounded-lg bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-xs font-medium flex items-center justify-between">
+                        <span id="placement-status-text"></span>
+                        <button type="button" id="cancel-tool-btn" class="underline font-bold ml-2 cursor-pointer">Cancel</button>
+                    </div>
+                </div>
+
+                <!-- Selected Field Inspector -->
+                <div id="selected-field-box" class="hidden p-3 rounded-lg bg-panel border border-rule space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-primary-dark">Selected Placeholder</span>
+                        <button type="button" id="delete-selected-field-btn" class="text-xs text-red-600 font-semibold hover:underline cursor-pointer">Remove</button>
+                    </div>
+                    <div class="text-[11px] text-gray-500" id="selected-field-meta"></div>
+                    <div id="selected-field-label-wrap">
+                        <label for="selected-field-label" class="block text-[11px] font-semibold text-gray-500 mb-1">Field Label</label>
+                        <input type="text" id="selected-field-label" class="w-full px-2.5 py-1.5 rounded border border-rule bg-white text-xs">
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Center PDF Canvas Workspace -->
+            <div class="flex-1 bg-[#E7E3DA] p-4 md:p-8 overflow-y-auto lg:max-h-[calc(100vh-61px)]">
+                <div id="pdf-empty-prompt" class="max-w-lg mx-auto mt-16 bg-white rounded-xl border border-rule p-10 text-center shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-[#C4984F] mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <h3 class="text-2xl font-bold text-primary-dark mb-2">Upload a PDF to Begin</h3>
+                    <p class="text-sm text-gray-500">Select a PDF document on the left, add yourself and your Limited Partners as signers, and drop color-coded signature placeholders onto any page.</p>
+                </div>
+
+                <div id="pdf-pages-container" class="flex flex-col items-center"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const cfg = window.GanetikaSigning;
+            let supabaseClient = null;
+            let currentUser = null;
+            let pdfDocProxy = null;
+            let pdfScale = 1.0;
+            let localPdfFile = null;
+            let existingDraftId = new URLSearchParams(window.location.search).get('id');
+            let existingPdfUrl = null;
+
+            let signingMode = 'sequential';
+            let signers = [];
+            let fields = [];
+            let activeSignerClientId = null;
+            let activeTool = null;
+            let selectedFieldId = null;
+            let isBusy = false;
+
+            const DEFAULT_SIZES = {
+                signature: { w: 22, h: 7 },
+                initials: { w: 10, h: 6 },
+                date: { w: 16, h: 4.2 },
+                name: { w: 24, h: 4.5 },
+                text: { w: 26, h: 4.8 }
+            };
+
+            // DOM Elements
+            const authLoadingSection = document.getElementById('auth-loading-section');
+            const loginSection = document.getElementById('login-section');
+            const builderSection = document.getElementById('builder-section');
+            const builderHeaderActions = document.getElementById('builder-header-actions');
+            const errorContainer = document.getElementById('login-error-container');
+            const errorText = document.getElementById('login-error-text');
+            const googleLoginBtnContainer = document.getElementById('google-login-btn-container');
+
+            const builderAlert = document.getElementById('builder-alert');
+            const draftBadge = document.getElementById('draft-badge');
+            const pdfInput = document.getElementById('env-pdf-input');
+            const currentPdfNote = document.getElementById('current-pdf-note');
+            const titleInput = document.getElementById('env-title');
+            const messageInput = document.getElementById('env-message');
+
+            const modeSeqBtn = document.getElementById('mode-sequential-btn');
+            const modeParBtn = document.getElementById('mode-parallel-btn');
+            const modeHelperText = document.getElementById('mode-helper-text');
+
+            const addGpBtn = document.getElementById('add-gp-btn');
+            const signersListEl = document.getElementById('signers-list');
+            const partnerPresetSelect = document.getElementById('partner-preset-select');
+            const newSignerName = document.getElementById('new-signer-name');
+            const newSignerRole = document.getElementById('new-signer-role');
+            const newSignerEmail = document.getElementById('new-signer-email');
+            const addSignerBtn = document.getElementById('add-signer-btn');
+
+            const activeSignerPill = document.getElementById('active-signer-pill');
+            const toolButtons = document.querySelectorAll('.tool-btn');
+            const placementHint = document.getElementById('placement-status-hint');
+            const placementHintText = document.getElementById('placement-status-text');
+            const cancelToolBtn = document.getElementById('cancel-tool-btn');
+
+            const selectedFieldBox = document.getElementById('selected-field-box');
+            const selectedFieldMeta = document.getElementById('selected-field-meta');
+            const selectedFieldLabel = document.getElementById('selected-field-label');
+            const deleteSelectedFieldBtn = document.getElementById('delete-selected-field-btn');
+
+            const pdfEmptyPrompt = document.getElementById('pdf-empty-prompt');
+            const pdfPagesContainer = document.getElementById('pdf-pages-container');
+            const pageCountBadge = document.getElementById('page-count-badge');
+            const zoomOutBtn = document.getElementById('zoom-out-btn');
+            const zoomInBtn = document.getElementById('zoom-in-btn');
+            const zoomLabel = document.getElementById('zoom-label');
+
+            const saveDraftBtn = document.getElementById('save-draft-btn');
+            const sendEnvelopeBtn = document.getElementById('send-envelope-btn');
+            const signAndSendBtn = document.getElementById('sign-and-send-btn');
+
+            function showAlert(msg, type) {
+                builderAlert.className = 'p-3.5 rounded-lg text-xs border';
+                if (type === 'error') {
+                    builderAlert.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+                } else if (type === 'success') {
+                    builderAlert.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+                } else {
+                    builderAlert.classList.add('bg-blue-50', 'text-blue-800', 'border-blue-200');
+                }
+                builderAlert.textContent = msg;
+                builderAlert.classList.remove('hidden');
+            }
+
+            function hideAlert() {
+                builderAlert.classList.add('hidden');
+            }
+
+            function initPdfJs() {
+                if (window.pdfjsLib) {
+                    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+                        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                }
+            }
+
+            function initSupabase() {
+                if (window.supabase && window.GanetikaSigning) {
+                    initPdfJs();
+                    supabaseClient = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+                    setupAuthListener();
+                    initGoogleSignIn();
+                } else {
+                    setTimeout(initSupabase, 150);
+                }
+            }
+            initSupabase();
+
+            function setupAuthListener() {
+                supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+                    if (session && session.user) {
+                        await verifyAdmin(session.user);
+                    } else {
+                        authLoadingSection.classList.add('hidden');
+                        builderSection.classList.add('hidden');
+                        builderHeaderActions.classList.add('hidden');
+                        loginSection.classList.remove('hidden');
+                    }
+                });
+            }
+
+            function initGoogleSignIn() {
+                if (typeof google !== 'undefined' && google.accounts) {
+                    google.accounts.id.initialize({
+                        client_id: cfg.GOOGLE_CLIENT_ID,
+                        callback: handleGoogleCredentialResponse,
+                        auto_select: false
+                    });
+                    google.accounts.id.renderButton(googleLoginBtnContainer, {
+                        theme: 'outline',
+                        size: 'large',
+                        width: '320',
+                        text: 'signin_with',
+                        shape: 'rectangular'
+                    });
+                } else {
+                    setTimeout(initGoogleSignIn, 120);
+                }
+            }
+
+            async function handleGoogleCredentialResponse(response) {
+                errorContainer.classList.add('hidden');
+                authLoadingSection.classList.remove('hidden');
+                loginSection.classList.add('hidden');
+                try {
+                    const { error } = await supabaseClient.auth.signInWithIdToken({
+                        provider: 'google',
+                        token: response.credential
+                    });
+                    if (error) throw error;
+                } catch (err) {
+                    errorText.textContent = err.message || 'Google sign-in failed.';
+                    errorContainer.classList.remove('hidden');
+                    authLoadingSection.classList.add('hidden');
+                    loginSection.classList.remove('hidden');
+                }
+            }
+
+            async function verifyAdmin(user) {
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('approved_partners')
+                        .select('email, is_admin')
+                        .ilike('email', user.email)
+                        .maybeSingle();
+                    if (error) throw error;
+                    if (!data || !data.is_admin) {
+                        throw new Error('Access Denied: Administrator permissions are required.');
+                    }
+
+                    currentUser = user;
+                    authLoadingSection.classList.add('hidden');
+                    loginSection.classList.add('hidden');
+                    builderSection.classList.remove('hidden');
+                    builderHeaderActions.classList.remove('hidden');
+
+                    await loadPartners();
+                    if (existingDraftId) {
+                        await loadExistingDraft(existingDraftId);
+                    }
+                } catch (err) {
+                    errorText.textContent = err.message || 'Verification failed.';
+                    errorContainer.classList.remove('hidden');
+                    await supabaseClient.auth.signOut();
+                    authLoadingSection.classList.add('hidden');
+                    loginSection.classList.remove('hidden');
+                }
+            }
+
+            async function loadPartners() {
+                try {
+                    const res = await cfg.callSigningApi(supabaseClient, 'list_partners', {});
+                    const partners = res.partners || [];
+                    partnerPresetSelect.innerHTML = '<option value="">-- Select from Approved Partners (optional) --</option>';
+                    partners.forEach(function (p) {
+                        const opt = document.createElement('option');
+                        opt.value = p.email;
+                        opt.dataset.isAdmin = p.is_admin ? '1' : '0';
+                        opt.textContent = p.email + (p.is_admin ? ' (Admin / GP)' : ' (LP)');
+                        partnerPresetSelect.appendChild(opt);
+                    });
+                } catch (err) {
+                    console.warn('Could not load partners:', err.message);
+                }
+            }
+
+            async function loadExistingDraft(id) {
+                try {
+                    showAlert('Loading draft agreement...', 'info');
+                    const detail = await cfg.callSigningApi(supabaseClient, 'get_envelope_detail', {
+                        envelope_id: id
+                    });
+                    if (!detail.envelope || detail.envelope.status !== 'draft') {
+                        showAlert('Only draft agreements can be edited here. Redirecting to view...', 'error');
+                        setTimeout(function () {
+                            window.location.href = '/portal/sign/?id=' + encodeURIComponent(id);
+                        }, 1200);
+                        return;
+                    }
+
+                    draftBadge.classList.remove('hidden');
+                    titleInput.value = detail.envelope.title || '';
+                    messageInput.value = detail.envelope.message || '';
+                    setSigningMode(detail.envelope.signing_mode || 'sequential');
+
+                    const idMap = {};
+                    signers = (detail.signers || []).map(function (s, idx) {
+                        const cid = 's_' + (idx + 1) + '_' + Date.now();
+                        idMap[s.id] = cid;
+                        return {
+                            client_id: cid,
+                            email: s.email,
+                            full_name: s.full_name,
+                            role: s.role,
+                            color_hex: s.color_hex,
+                            sign_order: s.sign_order
+                        };
+                    });
+
+                    fields = (detail.fields || []).map(function (f, idx) {
+                        return {
+                            id: f.id || ('f_' + idx + '_' + Date.now()),
+                            signer_client_id: idMap[f.signer_id],
+                            field_type: f.field_type,
+                            label: f.label || f.field_type,
+                            page_number: f.page_number,
+                            x_pct: f.x_pct,
+                            y_pct: f.y_pct,
+                            w_pct: f.w_pct,
+                            h_pct: f.h_pct
+                        };
+                    }).filter(function (f) { return Boolean(f.signer_client_id); });
+
+                    if (signers.length > 0) {
+                        activeSignerClientId = signers[0].client_id;
+                    }
+
+                    existingPdfUrl = detail.pdf_url;
+                    currentPdfNote.textContent = 'Using saved draft PDF (upload a new file above only if you want to replace it).';
+                    currentPdfNote.classList.remove('hidden');
+
+                    await loadPdfFromUrl(detail.pdf_url);
+                    renderSignersList();
+                    hideAlert();
+                } catch (err) {
+                    showAlert('Failed to load draft: ' + err.message, 'error');
+                }
+            }
+
+            // Signing Mode Toggle
+            function setSigningMode(mode) {
+                signingMode = mode === 'parallel' ? 'parallel' : 'sequential';
+                if (signingMode === 'sequential') {
+                    modeSeqBtn.className = 'p-2.5 rounded-lg border-2 border-[#0E233D] bg-[#0E233D] text-white text-left transition cursor-pointer';
+                    modeParBtn.className = 'p-2.5 rounded-lg border border-rule bg-panel text-primary-dark text-left transition cursor-pointer';
+                    modeHelperText.textContent = 'Signers #2+ receive an FYI link immediately to view live progress while waiting for their turn.';
+                } else {
+                    modeParBtn.className = 'p-2.5 rounded-lg border-2 border-[#0E233D] bg-[#0E233D] text-white text-left transition cursor-pointer';
+                    modeSeqBtn.className = 'p-2.5 rounded-lg border border-rule bg-panel text-primary-dark text-left transition cursor-pointer';
+                    modeHelperText.textContent = 'All signers receive a signing invitation at once and can sign in any order.';
+                }
+                renderSignersList();
+                updateSignAndSendVisibility();
+            }
+
+            modeSeqBtn.addEventListener('click', function () { setSigningMode('sequential'); });
+            modeParBtn.addEventListener('click', function () { setSigningMode('parallel'); });
+
+            // Partner preset selection
+            partnerPresetSelect.addEventListener('change', function () {
+                const email = partnerPresetSelect.value;
+                if (!email) return;
+                newSignerEmail.value = email;
+                const opt = partnerPresetSelect.options[partnerPresetSelect.selectedIndex];
+                newSignerRole.value = opt && opt.dataset.isAdmin === '1' ? 'gp' : 'lp';
+                if (!newSignerName.value.trim()) {
+                    const local = email.split('@')[0].replace(/[._-]+/g, ' ');
+                    newSignerName.value = local.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+                }
+            });
+
+            function addSigner(email, fullName, role) {
+                const cleanEmail = String(email || '').trim().toLowerCase();
+                const cleanName = String(fullName || '').trim() || cleanEmail;
+                if (!cleanEmail || !cleanEmail.includes('@')) {
+                    showAlert('Please enter a valid signer email address.', 'error');
+                    return;
+                }
+                if (signers.some(function (s) { return s.email.toLowerCase() === cleanEmail; })) {
+                    showAlert('This email is already in the signers list.', 'error');
+                    return;
+                }
+
+                const idx = signers.length;
+                const newSigner = {
+                    client_id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                    email: cleanEmail,
+                    full_name: cleanName,
+                    role: role === 'gp' ? 'gp' : 'lp',
+                    color_hex: cfg.SIGNER_COLORS[idx % cfg.SIGNER_COLORS.length],
+                    sign_order: idx + 1
+                };
+                signers.push(newSigner);
+                activeSignerClientId = newSigner.client_id;
+                hideAlert();
+                renderSignersList();
+                updateSignAndSendVisibility();
+            }
+
+            addGpBtn.addEventListener('click', function () {
+                if (!currentUser) return;
+                const gpName = (currentUser.user_metadata && currentUser.user_metadata.full_name) || 'General Partner';
+                addSigner(currentUser.email, gpName, 'gp');
+            });
+
+            addSignerBtn.addEventListener('click', function () {
+                addSigner(newSignerEmail.value, newSignerName.value, newSignerRole.value);
+                newSignerEmail.value = '';
+                newSignerName.value = '';
+                partnerPresetSelect.value = '';
+            });
+
+            function updateSignAndSendVisibility() {
+                if (!currentUser) return;
+                const me = signers.findIndex(function (s) {
+                    return s.email.toLowerCase() === currentUser.email.toLowerCase();
+                });
+                const canSignImmediately = me !== -1 && (signingMode === 'parallel' || me === 0);
+                if (canSignImmediately) {
+                    signAndSendBtn.classList.remove('hidden');
+                } else {
+                    signAndSendBtn.classList.add('hidden');
+                }
+            }
+
+            function renderSignersList() {
+                signersListEl.innerHTML = '';
+                if (signers.length === 0) {
+                    signersListEl.innerHTML = '<div class="text-xs text-gray-400 italic py-2">No signers added yet. Add yourself (GP) and one or more LPs.</div>';
+                    activeSignerPill.textContent = 'Select a signer';
+                    activeSignerPill.style.backgroundColor = '';
+                    activeSignerPill.style.color = '';
+                    return;
+                }
+
+                signers.forEach(function (s, idx) {
+                    s.sign_order = idx + 1;
+                    const isActive = s.client_id === activeSignerClientId;
+                    const fieldCount = fields.filter(function (f) { return f.signer_client_id === s.client_id; }).length;
+
+                    const card = document.createElement('div');
+                    card.className = 'p-2.5 rounded-lg border transition cursor-pointer flex items-center justify-between gap-2';
+                    card.style.borderColor = isActive ? s.color_hex : '#DDDAD5';
+                    card.style.backgroundColor = isActive ? '#FAF8F5' : '#FFFFFF';
+                    card.style.boxShadow = isActive ? ('0 0 0 2px ' + s.color_hex + '33') : 'none';
+
+                    const orderBadge = signingMode === 'sequential'
+                        ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-panel text-primary-dark">#' + (idx + 1) + '</span>'
+                        : '';
+
+                    card.innerHTML =
+                        '<div class="flex items-center gap-2 min-w-0 flex-1">' +
+                        '  <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:' + s.color_hex + '"></span>' +
+                        '  <div class="min-w-0 flex-1">' +
+                        '    <div class="flex items-center gap-1.5">' +
+                               orderBadge +
+                        '      <span class="text-xs font-bold text-primary-dark truncate">' + cfg.escapeHtml(s.full_name) + '</span>' +
+                        '      <span class="text-[10px] uppercase font-semibold px-1.5 py-0.2 rounded bg-panel text-gray-600">' + cfg.escapeHtml(s.role) + '</span>' +
+                        '    </div>' +
+                        '    <div class="text-[11px] text-gray-500 truncate">' + cfg.escapeHtml(s.email) + ' · ' + fieldCount + ' field' + (fieldCount === 1 ? '' : 's') + '</div>' +
+                        '  </div>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-1 flex-shrink-0">' +
+                        (signingMode === 'sequential'
+                            ? '<button type="button" data-move="up" title="Move Up" class="px-1.5 py-0.5 text-xs text-gray-500 hover:text-primary-dark">↑</button>' +
+                              '<button type="button" data-move="down" title="Move Down" class="px-1.5 py-0.5 text-xs text-gray-500 hover:text-primary-dark">↓</button>'
+                            : '') +
+                        '  <button type="button" data-remove="1" title="Remove Signer" class="px-1.5 py-0.5 text-xs text-red-600 hover:bg-red-50 rounded">×</button>' +
+                        '</div>';
+
+                    card.addEventListener('click', function (ev) {
+                        const btn = ev.target.closest('button');
+                        if (btn) {
+                            ev.stopPropagation();
+                            if (btn.dataset.move === 'up' && idx > 0) {
+                                const tmp = signers[idx - 1];
+                                signers[idx - 1] = signers[idx];
+                                signers[idx] = tmp;
+                                renderSignersList();
+                                updateSignAndSendVisibility();
+                            } else if (btn.dataset.move === 'down' && idx < signers.length - 1) {
+                                const tmp = signers[idx + 1];
+                                signers[idx + 1] = signers[idx];
+                                signers[idx] = tmp;
+                                renderSignersList();
+                                updateSignAndSendVisibility();
+                            } else if (btn.dataset.remove === '1') {
+                                fields = fields.filter(function (f) { return f.signer_client_id !== s.client_id; });
+                                signers.splice(idx, 1);
+                                if (activeSignerClientId === s.client_id) {
+                                    activeSignerClientId = signers[0] ? signers[0].client_id : null;
+                                }
+                                selectedFieldId = null;
+                                renderSignersList();
+                                renderAllFieldOverlays();
+                                updateSignAndSendVisibility();
+                            }
+                            return;
+                        }
+                        activeSignerClientId = s.client_id;
+                        renderSignersList();
+                    });
+
+                    signersListEl.appendChild(card);
+                });
+
+                const active = getActiveSigner();
+                if (active) {
+                    activeSignerPill.textContent = active.full_name;
+                    activeSignerPill.style.backgroundColor = active.color_hex;
+                    activeSignerPill.style.color = '#FFFFFF';
+                }
+            }
+
+            function getActiveSigner() {
+                return signers.find(function (s) { return s.client_id === activeSignerClientId; }) || null;
+            }
+
+            // Placeholder Tool Arming
+            function setArmedTool(tool) {
+                if (tool && !getActiveSigner()) {
+                    showAlert('Add and select a signer first before placing placeholders.', 'error');
+                    return;
+                }
+                activeTool = tool;
+                toolButtons.forEach(function (b) {
+                    b.classList.toggle('active', b.dataset.tool === tool);
+                });
+                document.querySelectorAll('.pdf-page-wrapper').forEach(function (w) {
+                    w.classList.toggle('placement-armed', Boolean(tool));
+                });
+                if (tool) {
+                    const active = getActiveSigner();
+                    placementHintText.textContent = 'Click on any PDF page to place "' + tool + '" for ' + active.full_name;
+                    placementHint.classList.remove('hidden');
+                } else {
+                    placementHint.classList.add('hidden');
+                }
+            }
+
+            toolButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const tool = btn.dataset.tool;
+                    setArmedTool(activeTool === tool ? null : tool);
+                });
+            });
+
+            cancelToolBtn.addEventListener('click', function () {
+                setArmedTool(null);
+            });
+
+            // PDF Loading & Rendering
+            pdfInput.addEventListener('change', async function () {
+                const file = pdfInput.files && pdfInput.files[0];
+                if (!file) return;
+                if (file.type !== 'application/pdf') {
+                    showAlert('Please select a valid PDF file.', 'error');
+                    return;
+                }
+                localPdfFile = file;
+                if (!titleInput.value.trim()) {
+                    titleInput.value = file.name.replace(/\.pdf$/i, '');
+                }
+                currentPdfNote.textContent = 'Selected: ' + file.name;
+                currentPdfNote.classList.remove('hidden');
+                hideAlert();
+
+                const buf = await file.arrayBuffer();
+                await loadPdfFromBytes(buf);
+            });
+
+            async function loadPdfFromBytes(arrayBuffer) {
+                initPdfJs();
+                pdfDocProxy = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                await renderPdfPages();
+            }
+
+            async function loadPdfFromUrl(url) {
+                initPdfJs();
+                pdfDocProxy = await window.pdfjsLib.getDocument({ url: url }).promise;
+                await renderPdfPages();
+            }
+
+            async function renderPdfPages() {
+                if (!pdfDocProxy) return;
+                pdfEmptyPrompt.classList.add('hidden');
+                pdfPagesContainer.innerHTML = '';
+                pageCountBadge.textContent = pdfDocProxy.numPages + (pdfDocProxy.numPages === 1 ? ' page' : ' pages');
+                zoomLabel.textContent = Math.round(pdfScale * 100) + '%';
+
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                for (let pageNum = 1; pageNum <= pdfDocProxy.numPages; pageNum++) {
+                    const page = await pdfDocProxy.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: 1.25 * pdfScale });
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'pdf-page-wrapper' + (activeTool ? ' placement-armed' : '');
+                    wrapper.style.width = viewport.width + 'px';
+                    wrapper.style.height = viewport.height + 'px';
+                    wrapper.dataset.pageNumber = String(pageNum);
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.floor(viewport.width * dpr);
+                    canvas.height = Math.floor(viewport.height * dpr);
+                    canvas.style.width = viewport.width + 'px';
+                    canvas.style.height = viewport.height + 'px';
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                    await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+
+                    const overlay = document.createElement('div');
+                    overlay.className = 'pdf-overlay-layer';
+                    overlay.dataset.pageNumber = String(pageNum);
+
+                    overlay.addEventListener('click', function (ev) {
+                        if (ev.target !== overlay) return;
+                        if (!activeTool) {
+                            selectedFieldId = null;
+                            renderSelectedFieldInspector();
+                            renderAllFieldOverlays();
+                            return;
+                        }
+                        const signer = getActiveSigner();
+                        if (!signer) return;
+
+                        const rect = overlay.getBoundingClientRect();
+                        const clickXPct = ((ev.clientX - rect.left) / rect.width) * 100;
+                        const clickYPct = ((ev.clientY - rect.top) / rect.height) * 100;
+                        const size = DEFAULT_SIZES[activeTool] || DEFAULT_SIZES.text;
+
+                        const xPct = Math.max(0, Math.min(100 - size.w, clickXPct - size.w / 2));
+                        const yPct = Math.max(0, Math.min(100 - size.h, clickYPct - size.h / 2));
+
+                        const newField = {
+                            id: 'f_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                            signer_client_id: signer.client_id,
+                            field_type: activeTool,
+                            label: activeTool === 'text' ? 'Title / Entity' : activeTool,
+                            page_number: pageNum,
+                            x_pct: Number(xPct.toFixed(2)),
+                            y_pct: Number(yPct.toFixed(2)),
+                            w_pct: size.w,
+                            h_pct: size.h
+                        };
+
+                        fields.push(newField);
+                        selectedFieldId = newField.id;
+                        setArmedTool(null);
+                        renderSignersList();
+                        renderAllFieldOverlays();
+                        renderSelectedFieldInspector();
+                    });
+
+                    wrapper.appendChild(canvas);
+                    wrapper.appendChild(overlay);
+                    pdfPagesContainer.appendChild(wrapper);
+                }
+
+                renderAllFieldOverlays();
+            }
+
+            function renderAllFieldOverlays() {
+                document.querySelectorAll('.pdf-overlay-layer').forEach(function (layer) {
+                    layer.innerHTML = '';
+                    const pageNum = Number(layer.dataset.pageNumber);
+                    const pageFields = fields.filter(function (f) { return f.page_number === pageNum; });
+
+                    pageFields.forEach(function (field) {
+                        const signer = signers.find(function (s) { return s.client_id === field.signer_client_id; });
+                        if (!signer) return;
+
+                        const el = document.createElement('div');
+                        el.className = 'placed-field' + (field.id === selectedFieldId ? ' selected' : '');
+                        el.style.left = field.x_pct + '%';
+                        el.style.top = field.y_pct + '%';
+                        el.style.width = field.w_pct + '%';
+                        el.style.height = field.h_pct + '%';
+                        el.style.borderColor = signer.color_hex;
+                        el.style.backgroundColor = signer.color_hex + '22';
+
+                        const pill = document.createElement('div');
+                        pill.className = 'field-pill';
+                        pill.style.backgroundColor = signer.color_hex;
+                        pill.textContent = signer.full_name + ' · ' + (field.label || field.field_type);
+
+                        const centerLabel = document.createElement('span');
+                        centerLabel.className = 'text-[11px] font-bold uppercase tracking-wide pointer-events-none px-1 truncate';
+                        centerLabel.style.color = signer.color_hex;
+                        centerLabel.textContent = field.field_type === 'text' ? (field.label || 'Text') : field.field_type;
+
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'field-delete-btn';
+                        delBtn.textContent = '×';
+                        delBtn.title = 'Remove placeholder';
+                        delBtn.addEventListener('click', function (ev) {
+                            ev.stopPropagation();
+                            fields = fields.filter(function (f) { return f.id !== field.id; });
+                            if (selectedFieldId === field.id) selectedFieldId = null;
+                            renderSignersList();
+                            renderAllFieldOverlays();
+                            renderSelectedFieldInspector();
+                        });
+
+                        const resizeHandle = document.createElement('div');
+                        resizeHandle.className = 'field-resize-handle';
+
+                        // Drag & Resize
+                        el.addEventListener('mousedown', function (ev) {
+                            if (ev.target === delBtn) return;
+                            ev.stopPropagation();
+                            selectedFieldId = field.id;
+                            renderSelectedFieldInspector();
+
+                            const isResize = ev.target === resizeHandle;
+                            const rect = layer.getBoundingClientRect();
+                            const startX = ev.clientX;
+                            const startY = ev.clientY;
+                            const origX = field.x_pct;
+                            const origY = field.y_pct;
+                            const origW = field.w_pct;
+                            const origH = field.h_pct;
+
+                            function onMove(moveEv) {
+                                const dxPct = ((moveEv.clientX - startX) / rect.width) * 100;
+                                const dyPct = ((moveEv.clientY - startY) / rect.height) * 100;
+                                if (isResize) {
+                                    field.w_pct = Number(Math.max(6, Math.min(100 - origX, origW + dxPct)).toFixed(2));
+                                    field.h_pct = Number(Math.max(3, Math.min(100 - origY, origH + dyPct)).toFixed(2));
+                                    el.style.width = field.w_pct + '%';
+                                    el.style.height = field.h_pct + '%';
+                                } else {
+                                    field.x_pct = Number(Math.max(0, Math.min(100 - origW, origX + dxPct)).toFixed(2));
+                                    field.y_pct = Number(Math.max(0, Math.min(100 - origH, origY + dyPct)).toFixed(2));
+                                    el.style.left = field.x_pct + '%';
+                                    el.style.top = field.y_pct + '%';
+                                }
+                            }
+
+                            function onUp() {
+                                window.removeEventListener('mousemove', onMove);
+                                window.removeEventListener('mouseup', onUp);
+                                renderSelectedFieldInspector();
+                            }
+
+                            window.addEventListener('mousemove', onMove);
+                            window.addEventListener('mouseup', onUp);
+                        });
+
+                        el.appendChild(pill);
+                        el.appendChild(centerLabel);
+                        el.appendChild(delBtn);
+                        el.appendChild(resizeHandle);
+                        layer.appendChild(el);
+                    });
+                });
+            }
+
+            function renderSelectedFieldInspector() {
+                const field = fields.find(function (f) { return f.id === selectedFieldId; });
+                if (!field) {
+                    selectedFieldBox.classList.add('hidden');
+                    return;
+                }
+                const signer = signers.find(function (s) { return s.client_id === field.signer_client_id; });
+                selectedFieldBox.classList.remove('hidden');
+                selectedFieldMeta.textContent =
+                    (signer ? signer.full_name : 'Signer') + ' · ' + field.field_type.toUpperCase() + ' on Page ' + field.page_number;
+                selectedFieldLabel.value = field.label || '';
+            }
+
+            selectedFieldLabel.addEventListener('input', function () {
+                const field = fields.find(function (f) { return f.id === selectedFieldId; });
+                if (!field) return;
+                field.label = selectedFieldLabel.value;
+                renderAllFieldOverlays();
+            });
+
+            deleteSelectedFieldBtn.addEventListener('click', function () {
+                if (!selectedFieldId) return;
+                fields = fields.filter(function (f) { return f.id !== selectedFieldId; });
+                selectedFieldId = null;
+                renderSignersList();
+                renderAllFieldOverlays();
+                renderSelectedFieldInspector();
+            });
+
+            zoomInBtn.addEventListener('click', function () {
+                if (!pdfDocProxy || pdfScale >= 1.5) return;
+                pdfScale = Number((pdfScale + 0.25).toFixed(2));
+                renderPdfPages();
+            });
+
+            zoomOutBtn.addEventListener('click', function () {
+                if (!pdfDocProxy || pdfScale <= 0.75) return;
+                pdfScale = Number((pdfScale - 0.25).toFixed(2));
+                renderPdfPages();
+            });
+
+            async function submitEnvelope(sendNow, redirectToSignRoom) {
+                if (isBusy) return;
+                hideAlert();
+
+                const title = titleInput.value.trim();
+                if (!title) {
+                    showAlert('Please enter an agreement title.', 'error');
+                    return;
+                }
+                if (!existingDraftId && !localPdfFile) {
+                    showAlert('Please upload a PDF document first.', 'error');
+                    return;
+                }
+                if (signers.length === 0) {
+                    showAlert('Please add at least one signer.', 'error');
+                    return;
+                }
+                if (sendNow && fields.length === 0) {
+                    showAlert('Place at least one placeholder on the PDF before sending.', 'error');
+                    return;
+                }
+
+                isBusy = true;
+                saveDraftBtn.disabled = true;
+                sendEnvelopeBtn.disabled = true;
+                signAndSendBtn.disabled = true;
+
+                try {
+                    let draftPath = null;
+                    if (localPdfFile) {
+                        showAlert('Uploading PDF document...', 'info');
+                        const rand = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
+                        draftPath = 'drafts/' + rand + '/original.pdf';
+                        const { error: upErr } = await supabaseClient.storage
+                            .from('lp-agreements')
+                            .upload(draftPath, localPdfFile, {
+                                contentType: 'application/pdf',
+                                upsert: false
+                            });
+                        if (upErr) throw upErr;
+                    }
+
+                    showAlert(sendNow ? 'Sending agreement & notifying signers...' : 'Saving draft...', 'info');
+
+                    const payload = {
+                        title: title,
+                        message: messageInput.value.trim() || null,
+                        signing_mode: signingMode,
+                        send_now: sendNow,
+                        signers: signers.map(function (s, idx) {
+                            return {
+                                client_id: s.client_id,
+                                email: s.email,
+                                full_name: s.full_name,
+                                role: s.role,
+                                color_hex: s.color_hex,
+                                sign_order: idx + 1
+                            };
+                        }),
+                        fields: fields.map(function (f) {
+                            return {
+                                signer_client_id: f.signer_client_id,
+                                field_type: f.field_type,
+                                label: f.label,
+                                page_number: f.page_number,
+                                x_pct: f.x_pct,
+                                y_pct: f.y_pct,
+                                w_pct: f.w_pct,
+                                h_pct: f.h_pct,
+                                required: true
+                            };
+                        })
+                    };
+
+                    let res;
+                    if (existingDraftId) {
+                        payload.envelope_id = existingDraftId;
+                        if (draftPath) payload.draft_file_path = draftPath;
+                        res = await cfg.callSigningApi(supabaseClient, 'update_draft_envelope', payload);
+                    } else {
+                        payload.draft_file_path = draftPath;
+                        res = await cfg.callSigningApi(supabaseClient, 'create_envelope', payload);
+                    }
+
+                    const newId = (res && res.envelope && res.envelope.id) || existingDraftId;
+                    if (redirectToSignRoom && newId) {
+                        window.location.href = '/portal/sign/?id=' + encodeURIComponent(newId);
+                        return;
+                    }
+
+                    const skippedEmails = (res.email_results || []).filter(function (r) { return r.skipped || !r.sent; });
+                    if (sendNow && skippedEmails.length > 0) {
+                        const url = cfg.getSigningUrl(newId);
+                        showAlert(
+                            'Agreement sent! Note: Email delivery is not configured yet or had a warning. Share this signing link directly: ' + url,
+                            'success'
+                        );
+                        setTimeout(function () {
+                            window.location.href = '/portal/admin/?tab=agreements';
+                        }, 2800);
+                    } else {
+                        window.location.href = '/portal/admin/?tab=agreements';
+                    }
+                } catch (err) {
+                    showAlert('Failed: ' + (err.message || 'Unexpected error.'), 'error');
+                    isBusy = false;
+                    saveDraftBtn.disabled = false;
+                    sendEnvelopeBtn.disabled = false;
+                    signAndSendBtn.disabled = false;
+                }
+            }
+
+            saveDraftBtn.addEventListener('click', function () {
+                submitEnvelope(false, false);
+            });
+            sendEnvelopeBtn.addEventListener('click', function () {
+                submitEnvelope(true, false);
+            });
+            signAndSendBtn.addEventListener('click', function () {
+                submitEnvelope(true, true);
+            });
+        });
+    </script>
+</body>
+</html>

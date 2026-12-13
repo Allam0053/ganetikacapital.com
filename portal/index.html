@@ -36,6 +36,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" defer></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="/js/main.js" defer></script>
+    <script src="/js/signing-config.js" defer></script>
     
     <style>
         body {
@@ -263,6 +264,13 @@
                     </svg>
                     Quarterly Letters
                 </button>
+                <button id="tab-agreements" class="px-6 py-3 font-semibold text-gray-400 hover:text-primary-dark transition border-b-2 border-transparent whitespace-nowrap text-sm flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                    <span>Agreements</span>
+                    <span id="agreements-pending-badge" class="hidden ml-1 px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#C4984F] text-[#0E233D]">0</span>
+                </button>
             </div>
             
             <!-- Document List Containers -->
@@ -292,6 +300,21 @@
                         <tbody id="document-list-body" class="divide-y divide-gray-100">
                             <!-- Populated dynamically via JS -->
                         </tbody>
+                    </table>
+                </div>
+
+                <!-- Agreements View -->
+                <div id="agreements-container" class="hidden overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-100" style="width: 100%;">
+                        <thead>
+                            <tr class="text-left text-xs font-semibold uppercase tracking-wider text-gray-400">
+                                <th class="pb-4 pr-4">Agreement</th>
+                                <th class="pb-4 pr-4">Signing Progress</th>
+                                <th class="pb-4 pr-4">Your Status</th>
+                                <th class="pb-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="agreements-list-body" class="divide-y divide-gray-100"></tbody>
                     </table>
                 </div>
 
@@ -360,7 +383,9 @@
             let supabaseClient = null;
             let currentTab = 'Monthly Quick Report'; // Matches DB value
             let documentCache = [];
+            let agreementsCache = [];
             let sortAscending = false; // default to newest first
+            const initialTabParam = new URLSearchParams(window.location.search).get('tab');
 
             // UI Sections
             const authLoadingSection = document.getElementById('auth-loading-section');
@@ -376,10 +401,14 @@
             
             const tabMonthly = document.getElementById('tab-monthly');
             const tabQuarterly = document.getElementById('tab-quarterly');
+            const tabAgreements = document.getElementById('tab-agreements');
+            const agreementsPendingBadge = document.getElementById('agreements-pending-badge');
             
             const portalSkeleton = document.getElementById('portal-skeleton');
             const documentsContainer = document.getElementById('documents-container');
             const documentListBody = document.getElementById('document-list-body');
+            const agreementsContainer = document.getElementById('agreements-container');
+            const agreementsListBody = document.getElementById('agreements-list-body');
             const emptyState = document.getElementById('empty-state');
 
             // Initialize Supabase Client
@@ -483,6 +512,10 @@
                     partnerEmailSpan.textContent = user.email;
                     
                     fetchDocuments();
+                    fetchAgreements();
+                    if (initialTabParam === 'agreements' && tabAgreements) {
+                        setTab('Agreements', tabAgreements, [tabMonthly, tabQuarterly]);
+                    }
                 } catch (err) {
                     console.error("Verification error:", err.message);
                     errorText.textContent = err.message || "Verification failed.";
@@ -509,12 +542,17 @@
             // Document Tabs toggles
             if (tabMonthly) {
                 tabMonthly.addEventListener('click', () => {
-                    setTab('Monthly Quick Report', tabMonthly, tabQuarterly);
+                    setTab('Monthly Quick Report', tabMonthly, [tabQuarterly, tabAgreements]);
                 });
             }
             if (tabQuarterly) {
                 tabQuarterly.addEventListener('click', () => {
-                    setTab('Quarterly Letter', tabQuarterly, tabMonthly);
+                    setTab('Quarterly Letter', tabQuarterly, [tabMonthly, tabAgreements]);
+                });
+            }
+            if (tabAgreements) {
+                tabAgreements.addEventListener('click', () => {
+                    setTab('Agreements', tabAgreements, [tabMonthly, tabQuarterly]);
                 });
             }
 
@@ -537,29 +575,140 @@
                     const dateB = new Date(b.published_date);
                     return sortAscending ? dateA - dateB : dateB - dateA;
                 });
-                renderDocuments();
+                if (currentTab !== 'Agreements') {
+                    renderDocuments();
+                }
             }
 
-            function setTab(category, activeBtn, inactiveBtn) {
+            function setTab(category, activeBtn, inactiveBtns) {
                 currentTab = category;
                 
                 // Toggle active tab buttons layout styles
                 activeBtn.classList.remove('text-gray-400', 'border-transparent', 'hover:text-primary-dark');
                 activeBtn.classList.add('text-gold', 'border-gold');
                 
-                inactiveBtn.classList.remove('text-gold', 'border-gold');
-                inactiveBtn.classList.add('text-gray-400', 'border-transparent', 'hover:text-primary-dark');
+                inactiveBtns.forEach((btn) => {
+                    if (!btn) return;
+                    btn.classList.remove('text-gold', 'border-gold');
+                    btn.classList.add('text-gray-400', 'border-transparent', 'hover:text-primary-dark');
+                });
                 
-                renderDocuments();
+                if (category === 'Agreements') {
+                    renderAgreements();
+                } else {
+                    renderDocuments();
+                }
+            }
+
+            async function fetchAgreements() {
+                if (!supabaseClient || !window.GanetikaSigning) return;
+                try {
+                    const res = await window.GanetikaSigning.callSigningApi(supabaseClient, 'list_envelopes', {});
+                    agreementsCache = res.envelopes || [];
+                    const pendingCount = agreementsCache.filter((env) => {
+                        return env.status === 'in_progress' && env.my_signer && env.my_signer.status === 'pending';
+                    }).length;
+                    if (agreementsPendingBadge) {
+                        if (pendingCount > 0) {
+                            agreementsPendingBadge.textContent = String(pendingCount);
+                            agreementsPendingBadge.classList.remove('hidden');
+                        } else {
+                            agreementsPendingBadge.classList.add('hidden');
+                        }
+                    }
+                    if (currentTab === 'Agreements') {
+                        renderAgreements();
+                    }
+                } catch (err) {
+                    console.warn("Could not load agreements:", err.message);
+                }
+            }
+
+            function renderAgreements() {
+                portalSkeleton.classList.add('hidden');
+                documentsContainer.classList.add('hidden');
+                agreementsListBody.innerHTML = '';
+
+                if (agreementsCache.length === 0) {
+                    agreementsContainer.classList.add('hidden');
+                    emptyState.classList.remove('hidden');
+                    emptyState.querySelector('h3').textContent = "No agreements assigned";
+                    emptyState.querySelector('p').textContent = "You do not have any agreements requiring review or signature yet.";
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+                agreementsContainer.classList.remove('hidden');
+
+                const cfg = window.GanetikaSigning;
+                agreementsCache.forEach((env) => {
+                    const signers = env.signers || [];
+                    const total = signers.length || 1;
+                    const signedSigners = signers.filter((s) => s.status === 'signed');
+                    const signedCount = signedSigners.length;
+                    const pct = Math.round((signedCount / total) * 100);
+                    const signedNames = signedSigners.map((s) => s.full_name).join(', ');
+                    const mySigner = env.my_signer;
+
+                    let myStatusHtml = cfg.renderStatusBadge(env.status);
+                    let ctaLabel = 'View Progress';
+                    if (env.status === 'completed') {
+                        myStatusHtml = cfg.renderStatusBadge('completed', 'Fully Executed');
+                        ctaLabel = 'View Executed PDF';
+                    } else if (env.status === 'in_progress' && mySigner) {
+                        if (mySigner.status === 'pending') {
+                            myStatusHtml = cfg.renderStatusBadge('pending', 'Your Turn to Sign');
+                            ctaLabel = 'Review & Sign';
+                        } else if (mySigner.status === 'waiting') {
+                            myStatusHtml = cfg.renderStatusBadge('waiting', 'Waiting Turn (#' + mySigner.sign_order + ')');
+                            ctaLabel = 'View Progress';
+                        } else if (mySigner.status === 'signed') {
+                            myStatusHtml = cfg.renderStatusBadge('signed', 'Signed by You');
+                            ctaLabel = 'View Progress';
+                        }
+                    }
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-[#FAF8F5] transition";
+                    tr.innerHTML = `
+                        <td class="py-4 pr-4 text-left">
+                            <div class="font-semibold text-primary-dark text-sm sm:text-base">${escapeHtml(env.title)}</div>
+                            <div class="text-[11px] text-gray-500 mt-1">
+                                ${env.signing_mode === 'sequential' ? 'In Order (Sequential)' : 'Any Order (Parallel)'} • Sent ${cfg.formatShortDate(env.sent_at || env.created_at)}
+                            </div>
+                        </td>
+                        <td class="py-4 pr-4 text-left" style="min-width: 190px;">
+                            <div class="flex items-center justify-between text-xs font-semibold text-primary-dark mb-1">
+                                <span>${signedCount} of ${total} Signed</span>
+                                <span>${pct}%</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                                <div class="h-full bg-[#C4984F]" style="width:${pct}%"></div>
+                            </div>
+                            <div class="text-[11px] text-gray-500 mt-1 truncate max-w-[230px]" title="${escapeHtml(signedNames || 'No signatures yet')}">
+                                ${signedNames ? 'Signed: ' + escapeHtml(signedNames) : 'No signatures yet'}
+                            </div>
+                        </td>
+                        <td class="py-4 pr-4 text-left">${myStatusHtml}</td>
+                        <td class="py-4 text-right">
+                            <a href="/portal/sign/?id=${encodeURIComponent(env.id)}" class="download-btn" style="text-decoration:none;">
+                                <span>${escapeHtml(ctaLabel)}</span>
+                            </a>
+                        </td>
+                    `;
+                    agreementsListBody.appendChild(tr);
+                });
             }
 
             // Fetch Documents from Supabase Database
             async function fetchDocuments() {
                 if (!supabaseClient) return;
                 
-                portalSkeleton.classList.remove('hidden');
-                documentsContainer.classList.add('hidden');
-                emptyState.classList.add('hidden');
+                if (currentTab !== 'Agreements') {
+                    portalSkeleton.classList.remove('hidden');
+                    documentsContainer.classList.add('hidden');
+                    emptyState.classList.add('hidden');
+                }
                 documentListBody.innerHTML = '';
                 
                 try {
@@ -575,15 +724,18 @@
                 } catch (err) {
                     console.error("Error loading partner files:", err.message);
                     portalSkeleton.classList.add('hidden');
-                    emptyState.classList.remove('hidden');
-                    emptyState.querySelector('h3').textContent = "Failed to load reports";
-                    emptyState.querySelector('p').textContent = err.message || "An error occurred while fetching your reports.";
+                    if (currentTab !== 'Agreements') {
+                        emptyState.classList.remove('hidden');
+                        emptyState.querySelector('h3').textContent = "Failed to load reports";
+                        emptyState.querySelector('p').textContent = err.message || "An error occurred while fetching your reports.";
+                    }
                 }
             }
 
             // Render Documents based on selected Category tab
             function renderDocuments() {
                 portalSkeleton.classList.add('hidden');
+                agreementsContainer.classList.add('hidden');
                 documentListBody.innerHTML = '';
                 
                 const filteredDocs = documentCache.filter(doc => doc.category === currentTab);
@@ -591,6 +743,8 @@
                 if (filteredDocs.length === 0) {
                     documentsContainer.classList.add('hidden');
                     emptyState.classList.remove('hidden');
+                    emptyState.querySelector('h3').textContent = "No documents found";
+                    emptyState.querySelector('p').textContent = "We couldn't find any reports in this section.";
                     return;
                 }
                 

@@ -17,6 +17,7 @@
     
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" defer></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="/js/signing-config.js" defer></script>
     
     <style>
         body {
@@ -265,8 +266,19 @@
                 </button>
             </div>
 
-            <!-- Dashboard Split Layout -->
-            <div class="admin-grid">
+            <!-- Admin Section Tabs -->
+            <div class="flex border-b border-gray-200 mb-8 gap-2 overflow-x-auto">
+                <button type="button" id="admin-tab-reports" class="px-6 py-3 font-semibold text-gold border-b-2 border-gold transition whitespace-nowrap text-sm cursor-pointer">
+                    Reports &amp; Letters
+                </button>
+                <button type="button" id="admin-tab-agreements" class="px-6 py-3 font-semibold text-gray-400 hover:text-primary-dark transition border-b-2 border-transparent whitespace-nowrap text-sm cursor-pointer flex items-center gap-2">
+                    <span>Agreements &amp; Signatures</span>
+                    <span id="admin-agreements-badge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#C4984F] text-[#0E233D]">0</span>
+                </button>
+            </div>
+
+            <!-- Reports Panel (existing) -->
+            <div id="admin-reports-panel" class="admin-grid">
                 
                 <!-- Left: Upload Form -->
                 <div class="bg-gray-50 p-6 rounded-xl border border-gray-100 h-fit" style="width: 100%;">
@@ -351,6 +363,48 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Agreements Panel -->
+            <div id="admin-agreements-panel" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-primary-dark">LP &amp; GP Agreements</h2>
+                        <p class="text-xs text-gray-500 mt-1">Upload PDFs, assign signing order and placeholders, and track live signatures.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="admin-refresh-envelopes-btn" class="py-2.5 px-4 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 transition cursor-pointer">
+                            Refresh
+                        </button>
+                        <a href="/portal/admin/prepare/" class="py-2.5 px-5 rounded-lg bg-primary-dark hover:bg-gold text-white font-semibold transition text-xs shadow-md" style="text-decoration:none;">
+                            + New Agreement
+                        </a>
+                    </div>
+                </div>
+
+                <div id="admin-agreements-alert" class="hidden p-3.5 rounded-lg text-xs border"></div>
+
+                <!-- Filter Pills -->
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" data-env-filter="all" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-primary-dark text-white cursor-pointer">All</button>
+                    <button type="button" data-env-filter="in_progress" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">In Progress</button>
+                    <button type="button" data-env-filter="draft" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">Drafts</button>
+                    <button type="button" data-env-filter="completed" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">Completed</button>
+                    <button type="button" data-env-filter="closed" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">Voided / Declined</button>
+                </div>
+
+                <div id="admin-agreements-loading" class="hidden space-y-4">
+                    <div class="h-24 animate-shimmer rounded-lg"></div>
+                    <div class="h-24 animate-shimmer rounded-lg"></div>
+                </div>
+
+                <div id="admin-agreements-list" class="space-y-4"></div>
+
+                <div id="admin-agreements-empty" class="hidden text-center py-12 border border-dashed border-gray-200 rounded-xl">
+                    <h3 class="text-md font-semibold text-primary-dark mb-1">No agreements found</h3>
+                    <p class="text-xs text-gray-400 mb-4">Create your first agreement to invite LPs to review and sign online.</p>
+                    <a href="/portal/admin/prepare/" class="inline-block py-2 px-4 rounded-lg bg-primary-dark text-white text-xs font-semibold" style="text-decoration:none;">+ New Agreement</a>
+                </div>
+            </div>
         </section>
         
         <!-- ================= EDIT MODAL OVERLAY ================= -->
@@ -425,6 +479,22 @@
             
             let supabaseClient = null;
             let documentCache = [];
+            let envelopesCache = [];
+            let currentEnvelopeFilter = 'all';
+            const initialAdminTab = new URLSearchParams(window.location.search).get('tab');
+
+            // Admin Tab Elements
+            const adminTabReports = document.getElementById('admin-tab-reports');
+            const adminTabAgreements = document.getElementById('admin-tab-agreements');
+            const adminReportsPanel = document.getElementById('admin-reports-panel');
+            const adminAgreementsPanel = document.getElementById('admin-agreements-panel');
+            const adminAgreementsBadge = document.getElementById('admin-agreements-badge');
+            const adminAgreementsAlert = document.getElementById('admin-agreements-alert');
+            const adminAgreementsLoading = document.getElementById('admin-agreements-loading');
+            const adminAgreementsList = document.getElementById('admin-agreements-list');
+            const adminAgreementsEmpty = document.getElementById('admin-agreements-empty');
+            const adminRefreshEnvelopesBtn = document.getElementById('admin-refresh-envelopes-btn');
+            const envFilterBtns = document.querySelectorAll('.env-filter-btn');
 
             // UI Sections
             const authLoadingSection = document.getElementById('auth-loading-section');
@@ -572,6 +642,10 @@
                     adminEmailSpan.textContent = user.email;
                     
                     fetchDocuments();
+                    fetchEnvelopes();
+                    if (initialAdminTab === 'agreements') {
+                        switchAdminTab('agreements');
+                    }
                 } catch (err) {
                     console.error("Verification error:", err.message);
                     errorText.textContent = err.message || "Verification failed.";
@@ -928,6 +1002,230 @@
                 }
                 
                 editStatusText.textContent = message;
+            }
+
+            function switchAdminTab(tab) {
+                const isAgreements = tab === 'agreements';
+                adminReportsPanel.classList.toggle('hidden', isAgreements);
+                adminAgreementsPanel.classList.toggle('hidden', !isAgreements);
+
+                if (isAgreements) {
+                    adminTabAgreements.classList.remove('text-gray-400', 'border-transparent');
+                    adminTabAgreements.classList.add('text-gold', 'border-gold');
+                    adminTabReports.classList.remove('text-gold', 'border-gold');
+                    adminTabReports.classList.add('text-gray-400', 'border-transparent');
+                } else {
+                    adminTabReports.classList.remove('text-gray-400', 'border-transparent');
+                    adminTabReports.classList.add('text-gold', 'border-gold');
+                    adminTabAgreements.classList.remove('text-gold', 'border-gold');
+                    adminTabAgreements.classList.add('text-gray-400', 'border-transparent');
+                }
+            }
+
+            if (adminTabReports) {
+                adminTabReports.addEventListener('click', () => switchAdminTab('reports'));
+            }
+            if (adminTabAgreements) {
+                adminTabAgreements.addEventListener('click', () => switchAdminTab('agreements'));
+            }
+            if (adminRefreshEnvelopesBtn) {
+                adminRefreshEnvelopesBtn.addEventListener('click', () => fetchEnvelopes());
+            }
+
+            envFilterBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    currentEnvelopeFilter = btn.dataset.envFilter || 'all';
+                    envFilterBtns.forEach((b) => {
+                        const active = b === btn;
+                        b.className = active
+                            ? 'env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-primary-dark text-white cursor-pointer'
+                            : 'env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer';
+                    });
+                    renderEnvelopes();
+                });
+            });
+
+            function showAgreementsAlert(msg, type) {
+                adminAgreementsAlert.className = 'p-3.5 rounded-lg text-xs border';
+                if (type === 'error') {
+                    adminAgreementsAlert.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+                } else if (type === 'green') {
+                    adminAgreementsAlert.classList.add('bg-green-50', 'text-green-800', 'border-green-200');
+                } else {
+                    adminAgreementsAlert.classList.add('bg-blue-50', 'text-blue-800', 'border-blue-200');
+                }
+                adminAgreementsAlert.textContent = msg;
+                adminAgreementsAlert.classList.remove('hidden');
+            }
+
+            async function fetchEnvelopes() {
+                if (!supabaseClient || !window.GanetikaSigning) return;
+                adminAgreementsLoading.classList.remove('hidden');
+                adminAgreementsList.innerHTML = '';
+                adminAgreementsEmpty.classList.add('hidden');
+                try {
+                    const res = await window.GanetikaSigning.callSigningApi(supabaseClient, 'list_envelopes', {});
+                    envelopesCache = res.envelopes || [];
+                    const inProgCount = envelopesCache.filter((e) => e.status === 'in_progress').length;
+                    if (inProgCount > 0) {
+                        adminAgreementsBadge.textContent = String(inProgCount);
+                        adminAgreementsBadge.classList.remove('hidden');
+                    } else {
+                        adminAgreementsBadge.classList.add('hidden');
+                    }
+                    renderEnvelopes();
+                } catch (err) {
+                    showAgreementsAlert('Could not load agreements: ' + err.message, 'error');
+                } finally {
+                    adminAgreementsLoading.classList.add('hidden');
+                }
+            }
+
+            function renderEnvelopes() {
+                const cfg = window.GanetikaSigning;
+                adminAgreementsList.innerHTML = '';
+
+                const filtered = envelopesCache.filter((env) => {
+                    if (currentEnvelopeFilter === 'all') return true;
+                    if (currentEnvelopeFilter === 'closed') return env.status === 'voided' || env.status === 'declined';
+                    return env.status === currentEnvelopeFilter;
+                });
+
+                if (filtered.length === 0) {
+                    adminAgreementsEmpty.classList.remove('hidden');
+                    return;
+                }
+                adminAgreementsEmpty.classList.add('hidden');
+
+                filtered.forEach((env) => {
+                    const signers = env.signers || [];
+                    const total = signers.length || 1;
+                    const signedCount = signers.filter((s) => s.status === 'signed').length;
+                    const pct = Math.round((signedCount / total) * 100);
+                    const gpNeedsSign = env.status === 'in_progress' && env.my_signer && env.my_signer.status === 'pending';
+
+                    const signerRowsHtml = signers.map((s) => {
+                        return `
+                            <tr class="border-t border-gray-100 text-xs">
+                                <td class="py-2 pr-3 font-semibold text-gray-500">#${s.sign_order}</td>
+                                <td class="py-2 pr-3 font-semibold text-primary-dark">
+                                    <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background:${escapeHtml(s.color_hex)}"></span>
+                                    ${escapeHtml(s.full_name)} <span class="text-[10px] uppercase text-gray-400">(${escapeHtml(s.role)})</span>
+                                </td>
+                                <td class="py-2 pr-3 text-gray-500">${escapeHtml(s.email)}</td>
+                                <td class="py-2 pr-3">${cfg.renderStatusBadge(s.status)}</td>
+                                <td class="py-2 pr-3 text-gray-500">${s.viewed_at ? cfg.formatDateTime(s.viewed_at) : '-'}</td>
+                                <td class="py-2 text-gray-500">${s.signed_at ? cfg.formatDateTime(s.signed_at) : '-'}</td>
+                            </tr>
+                        `;
+                    }).join('');
+
+                    const card = document.createElement('div');
+                    card.className = 'bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-4';
+                    card.innerHTML = `
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="text-lg font-bold text-primary-dark">${escapeHtml(env.title)}</h3>
+                                    ${cfg.renderStatusBadge(env.status)}
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-600">
+                                        ${env.signing_mode === 'sequential' ? 'In Order (Sequential)' : 'Any Order (Parallel)'}
+                                    </span>
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    Created ${cfg.formatDateTime(env.created_at)} • Progress: <strong>${signedCount} / ${total} Signed (${pct}%)</strong>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${env.status === 'draft'
+                                    ? `<a href="/portal/admin/prepare/?id=${encodeURIComponent(env.id)}" class="edit-btn" style="text-decoration:none;">Edit Draft</a>
+                                       <button type="button" data-env-action="send" data-id="${env.id}" class="px-3 py-1.5 rounded-md bg-primary-dark text-white text-xs font-semibold cursor-pointer">Send Now</button>
+                                       <button type="button" data-env-action="delete_draft" data-id="${env.id}" class="delete-btn">Delete</button>`
+                                    : `<a href="/portal/sign/?id=${encodeURIComponent(env.id)}" class="px-3.5 py-1.5 rounded-md bg-primary-dark hover:bg-gold text-white text-xs font-semibold transition" style="text-decoration:none;">
+                                           ${gpNeedsSign ? 'Sign Now' : 'Open Room'}
+                                       </a>
+                                       <button type="button" data-env-action="copy" data-id="${env.id}" class="edit-btn">Copy Link</button>
+                                       ${env.status === 'in_progress' ? `<button type="button" data-env-action="remind" data-id="${env.id}" class="edit-btn">Remind</button>` : ''}
+                                       <button type="button" data-env-action="download" data-id="${env.id}" class="edit-btn">Download PDF</button>
+                                       ${(env.status === 'in_progress' || env.status === 'declined') ? `<button type="button" data-env-action="void" data-id="${env.id}" class="delete-btn">Void</button>` : ''}`
+                                }
+                            </div>
+                        </div>
+
+                        <div class="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-[#C4984F]" style="width:${pct}%"></div>
+                        </div>
+
+                        <div class="overflow-x-auto bg-white rounded-lg border border-gray-200 px-4 py-2">
+                            <table class="w-full text-left">
+                                <thead>
+                                    <tr class="text-[10px] font-semibold uppercase tracking-wider text-gray-400">
+                                        <th class="py-2 pr-3">Order</th>
+                                        <th class="py-2 pr-3">Signer</th>
+                                        <th class="py-2 pr-3">Email</th>
+                                        <th class="py-2 pr-3">Status</th>
+                                        <th class="py-2 pr-3">Viewed</th>
+                                        <th class="py-2">Signed</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${signerRowsHtml}</tbody>
+                            </table>
+                        </div>
+                    `;
+
+                    card.querySelectorAll('[data-env-action]').forEach((btn) => {
+                        btn.addEventListener('click', async () => {
+                            const action = btn.dataset.envAction;
+                            const id = btn.dataset.id;
+                            btn.disabled = true;
+                            try {
+                                if (action === 'copy') {
+                                    const url = await cfg.copySigningLink(id);
+                                    showAgreementsAlert('Signing link copied to clipboard: ' + url, 'green');
+                                } else if (action === 'download') {
+                                    const res = await cfg.callSigningApi(supabaseClient, 'get_download_url', { envelope_id: id });
+                                    const a = document.createElement('a');
+                                    a.href = res.url;
+                                    a.target = '_blank';
+                                    a.download = res.filename || 'agreement.pdf';
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    document.body.removeChild(a);
+                                } else if (action === 'remind') {
+                                    const res = await cfg.callSigningApi(supabaseClient, 'remind_signers', { envelope_id: id });
+                                    const sent = (res.email_results || []).filter((r) => r.sent).length;
+                                    showAgreementsAlert(
+                                        sent > 0
+                                            ? 'Reminder email sent to pending signer(s).'
+                                            : 'Reminder logged (email transport not configured; use Copy Link to share manually).',
+                                        'green'
+                                    );
+                                } else if (action === 'send') {
+                                    await cfg.callSigningApi(supabaseClient, 'send_draft_envelope', { envelope_id: id });
+                                    showAgreementsAlert('Agreement sent for signatures.', 'green');
+                                    await fetchEnvelopes();
+                                } else if (action === 'delete_draft') {
+                                    if (!confirm('Delete this draft agreement permanently?')) return;
+                                    await cfg.callSigningApi(supabaseClient, 'delete_draft_envelope', { envelope_id: id });
+                                    showAgreementsAlert('Draft deleted.', 'green');
+                                    await fetchEnvelopes();
+                                } else if (action === 'void') {
+                                    const reason = prompt('Reason for voiding this agreement:', 'Voided by administrator');
+                                    if (reason === null) return;
+                                    await cfg.callSigningApi(supabaseClient, 'void_envelope', { envelope_id: id, reason: reason });
+                                    showAgreementsAlert('Agreement voided.', 'green');
+                                    await fetchEnvelopes();
+                                }
+                            } catch (err) {
+                                showAgreementsAlert('Action failed: ' + err.message, 'error');
+                            } finally {
+                                btn.disabled = false;
+                            }
+                        });
+                    });
+
+                    adminAgreementsList.appendChild(card);
+                });
             }
 
             // Simple HTML escape function to prevent XSS
