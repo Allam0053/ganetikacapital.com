@@ -16,6 +16,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous" defer></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="/js/ledger-engine.js" defer></script>
+    <script src="/js/simulator-tutorial.js" defer></script>
 
     <style>
         :root {
@@ -29,15 +30,17 @@
             --mist: #D5DDE8;
             --pale: #B6C2D2;
             --gold: #C4984F;
-            --gold-text: #8F6620;
+            --gold-text: #85652B;
             --gold-light: #E0B96A;
+            --gold-soft: #FCF6E8;
             --ink: #27272A;
-            --grey: #71717A;
+            --grey: #5B6270;
             --rule: #DDDAD5;
             --signal-green: #2E7D4F;
             --signal-green-light: #8CC9A0;
-            --signal-red: #C00000;
-            --signal-red-light: #E8857A;
+            --signal-red: #B42318;
+            --signal-red-light: #F0958B;
+            --gp-cap: #5E7A9B;
         }
         * { box-sizing: border-box; }
         body {
@@ -50,12 +53,12 @@
         h1, h2, h3, .font-serif-gp { font-family: 'EB Garamond', Georgia, serif; }
         .font-quote-gp { font-family: 'Lora', Georgia, serif; font-style: italic; }
 
-        /* Range sliders tailored to Navy/Gold */
+        /* Subtle range sliders in Navy/Gold */
         input[type="range"].gp-slider {
             -webkit-appearance: none;
             appearance: none;
             width: 100%;
-            height: 4px;
+            height: 5px;
             background: var(--rule);
             border-radius: 999px;
             outline: none;
@@ -63,61 +66,126 @@
         input[type="range"].gp-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 16px;
-            height: 16px;
+            width: 17px;
+            height: 17px;
             border-radius: 9999px;
             background: var(--navy-deep);
             border: 2px solid var(--gold);
             cursor: pointer;
-            box-shadow: 0 1px 3px rgba(14,35,61,0.25);
+            box-shadow: 0 1px 4px rgba(14,35,61,0.28);
+            transition: transform 0.12s ease;
+        }
+        input[type="range"].gp-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
         }
         input[type="range"].gp-slider::-moz-range-thumb {
-            width: 16px;
-            height: 16px;
+            width: 17px;
+            height: 17px;
             border-radius: 9999px;
             background: var(--navy-deep);
             border: 2px solid var(--gold);
             cursor: pointer;
         }
 
-        /* Clean minimalist inputs */
+        /* Clean boutique inputs */
         .gp-input {
             width: 100%;
             background: #FFFFFF;
             border: 1px solid var(--rule);
-            border-radius: 6px;
+            border-radius: 7px;
             padding: 7px 10px;
             font-size: 13px;
             color: var(--navy);
             font-family: 'Plus Jakarta Sans', sans-serif;
             font-variant-numeric: lining-nums tabular-nums;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
         .gp-input:focus {
             outline: none;
             border-color: var(--gold);
-            box-shadow: 0 0 0 2px rgba(196,152,79,0.18);
+            box-shadow: 0 0 0 2px rgba(196,152,79,0.2);
         }
 
-        /* Clean archival table */
+        /* Quick pill buttons */
+        .gp-chip {
+            border: 1px solid var(--rule);
+            background: #FFFFFF;
+            color: var(--navy);
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+        .gp-chip:hover {
+            border-color: var(--gold);
+            background: var(--gold-soft);
+        }
+        .gp-chip.active {
+            background: var(--navy-deep);
+            border-color: var(--navy-deep);
+            color: var(--gold-light);
+        }
+
+        /* Clean collapsible summary */
+        details.gp-details > summary {
+            list-style: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            user-select: none;
+        }
+        details.gp-details > summary::-webkit-details-marker { display: none; }
+        details.gp-details > summary .gp-chevron {
+            transition: transform 0.18s ease;
+            display: inline-block;
+        }
+        details.gp-details[open] > summary .gp-chevron {
+            transform: rotate(180deg);
+        }
+
+        /* Archival table with clickable tranche rows */
         .gp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         .gp-table th {
             background: var(--navy-deep);
             color: var(--cream);
             font-size: 10px;
             font-weight: 700;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.06em;
             text-transform: uppercase;
-            padding: 10px 8px;
+            padding: 11px 10px;
             white-space: nowrap;
         }
         .gp-table td {
-            padding: 9px 8px;
+            padding: 10px 10px;
             border-bottom: 1px solid var(--rule);
             vertical-align: middle;
             white-space: nowrap;
         }
         .gp-table tr.row-muted td { background: var(--panel); }
-        .gp-table tr.row-gp td { background: #FCF6E8; }
+        .gp-table tr.row-gp td { background: var(--gold-soft); }
+        .gp-table tbody tr.tranche-row {
+            cursor: pointer;
+            transition: background-color 0.14s ease;
+        }
+        .gp-table tbody tr.tranche-row:hover td {
+            background: #F5EEDD;
+        }
+        .gp-table tbody tr.tranche-row.selected td {
+            background: #F3E8CE !important;
+            border-bottom-color: #DFC487;
+        }
+        .gp-table tbody tr.tranche-row.selected td:first-child {
+            box-shadow: inset 3.5px 0 0 var(--gold);
+        }
+        .gp-table tbody tr.tranche-row:focus-visible {
+            outline: 2px solid var(--gold);
+            outline-offset: -2px;
+        }
         .gp-table tr.row-total td {
             background: var(--navy-deep);
             color: var(--cream);
@@ -132,6 +200,24 @@
             border-bottom: 1.5px solid var(--navy);
         }
 
+        /* Header utility button */
+        .gp-hdr-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px;
+            border-radius: 7px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+            text-decoration: none;
+        }
+
+        /* Print-only executive header */
+        .print-only { display: none; }
+
         /* Presentation Mode: clean 16:9 widescreen meeting view */
         body.presentation-mode { background: #0B192B; }
         body.presentation-mode #sim-header,
@@ -141,7 +227,7 @@
             max-width: 1360px !important;
             margin: 18px auto !important;
             background: var(--cream);
-            border-radius: 10px;
+            border-radius: 12px;
             padding: 36px 44px !important;
             box-shadow: 0 24px 60px rgba(0,0,0,0.45);
         }
@@ -149,10 +235,11 @@
         body.presentation-mode #pres-exit-bar { display: flex !important; }
         body.presentation-mode .hide-in-pres { display: none !important; }
 
-        /* Print / Save PDF */
+        /* Print / Save PDF Executive Tear-Sheet */
         @media print {
             body { background: #FFFFFF !important; }
-            #sim-header, #sim-controls-panel, #pres-exit-bar, .no-print { display: none !important; }
+            #sim-header, #sim-controls-panel, #pres-exit-bar, .no-print, .gp-glossary-trigger { display: none !important; }
+            .print-only { display: block !important; }
             #sim-shell { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
             #sim-layout { display: block !important; }
             section { break-inside: avoid; page-break-inside: avoid; }
@@ -160,6 +247,7 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
+    <a href="#sim-shell" class="skip-link">Lewati ke konten utama</a>
 
     <!-- ================= INITIAL LOADING STATE ================= -->
     <div id="auth-loading-section" class="flex-grow flex flex-col items-center justify-center py-20">
@@ -184,7 +272,7 @@
             <div id="google-login-btn-container" class="flex justify-center w-full min-h-[44px]"></div>
             <div class="mt-8 pt-5 text-center" style="border-top: 1px solid var(--rule);">
                 <p class="text-xs leading-relaxed" style="color: var(--grey);">
-                    Simulator ini memakai data fiktif untuk ilustrasi mekanisme 0/5/25, Opsi A (Last Crystallized HWM), dan full roll-up.
+                    Simulator ini memakai data ilustratif untuk membantu partner memahami struktur 0/5/25, nilai gross vs nett, Last Crystallized HWM (Opsi A), dan Full Roll-Up.
                 </p>
                 <a href="/portal/" class="inline-block mt-3 text-xs font-semibold hover:underline" style="color: var(--gold-text);">&larr; Kembali ke Partner Portal</a>
             </div>
@@ -194,182 +282,301 @@
     <!-- ================= AUTHENTICATED SIMULATOR APP ================= -->
     <div id="app-section" class="hidden flex-grow flex flex-col">
 
-        <!-- Presentation Mode Exit Bar (hidden normally) -->
+        <!-- Presentation Mode Exit Bar -->
         <div id="pres-exit-bar" class="hidden fixed top-4 right-5 z-50 items-center gap-3 px-4 py-2 rounded-full shadow-lg" style="background: var(--navy-deep); color: var(--cream); border: 1px solid rgba(224,185,106,0.35);">
             <span class="text-xs font-semibold tracking-wider uppercase" style="color: var(--gold-light);">Presentation Mode</span>
-            <button id="btn-exit-pres" type="button" class="text-xs font-semibold px-3 py-1 rounded-full transition" style="background: var(--gold); color: var(--navy-deep);">Keluar (Esc)</button>
+            <button id="btn-exit-pres" type="button" class="text-xs font-semibold px-3 py-1 rounded-full transition cursor-pointer" style="background: var(--gold); color: var(--navy-deep);">Keluar (Esc)</button>
         </div>
 
-        <!-- Minimal Brand Header -->
+        <!-- Boutique Brand Header -->
         <header id="sim-header" class="sticky top-0 z-30" style="background: var(--cream); border-bottom: 1px solid var(--rule);">
-            <div class="max-w-[1440px] mx-auto px-5 md:px-8 h-16 flex items-center justify-between gap-4">
-                <div class="flex items-center gap-4 min-w-0">
-                    <a href="/portal/" class="flex items-center gap-3 shrink-0" title="Kembali ke Partner Portal">
-                        <img src="/logo.webp" alt="Ganetika Capital Partners" class="h-7 object-contain">
+            <div class="max-w-[1440px] mx-auto px-4 md:px-8 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <a href="/portal/" class="flex items-center gap-2.5 shrink-0" title="Kembali ke Partner Portal">
+                        <img draggable="false" oncontextmenu="return false;" src="/logo.webp" alt="Ganetika Capital Partners" class="h-7 object-contain">
                     </a>
                     <span class="hidden sm:inline-block h-5 w-px" style="background: var(--rule);"></span>
                     <span class="hidden sm:inline-block font-serif-gp text-lg font-bold truncate" style="color: var(--navy);">Fee &amp; Roll-Up Simulator</span>
-                    <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-wider uppercase" style="background: var(--panel); color: var(--gold-text);">Sandbox · Data Fiktif</span>
+                    <span class="hidden xl:inline-flex items-center px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-wider uppercase" style="background: var(--panel); color: var(--gold-text); border: 1px solid var(--rule);">Simulasi Interaktif · Data Ilustratif</span>
                 </div>
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                    <span id="partner-email" class="hidden lg:inline-block text-xs font-medium truncate max-w-[200px]" style="color: var(--mid-navy);"></span>
-                    <button id="btn-print" type="button" class="no-print px-3 py-1.5 rounded-md text-xs font-semibold transition" style="border: 1px solid var(--rule); color: var(--navy); background: #fff;">Cetak / PDF</button>
-                    <button id="btn-pres" type="button" class="no-print px-3.5 py-1.5 rounded-md text-xs font-semibold transition" style="background: var(--navy-deep); color: var(--gold-light);">Presentation Mode</button>
-                    <a href="/portal/" class="no-print hidden sm:inline-block px-3 py-1.5 rounded-md text-xs font-semibold" style="border: 1px solid var(--rule); color: var(--mid-navy);">Portal</a>
-                    <button id="logout-button" type="button" class="no-print px-3 py-1.5 rounded-md text-xs font-semibold hover:opacity-80" style="color: var(--grey);">Keluar</button>
+                <div class="flex items-center flex-wrap gap-1.5 sm:gap-2 shrink-0">
+                    <span id="partner-email" class="hidden 2xl:inline-block text-xs font-medium truncate max-w-[190px] mr-1" style="color: var(--mid-navy);"></span>
+                    <button id="btn-tour" type="button" class="no-print gp-hdr-btn" style="background: var(--gold-soft); border: 1px solid var(--gold); color: var(--gold-text);">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+                        </svg>
+                        <span>Panduan LP</span>
+                    </button>
+                    <button id="btn-glossary" type="button" class="no-print gp-hdr-btn" style="background: #FFFFFF; border: 1px solid var(--rule); color: var(--navy);">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
+                        <span>Glossary</span>
+                    </button>
+                    <button id="btn-print" type="button" class="no-print hidden md:inline-flex gp-hdr-btn" style="background: #FFFFFF; border: 1px solid var(--rule); color: var(--navy);">Cetak / PDF</button>
+                    <button id="btn-pres" type="button" class="no-print hidden sm:inline-flex gp-hdr-btn" style="background: var(--navy-deep); border: 1px solid var(--navy-deep); color: var(--gold-light);">Presentation Mode</button>
+                    <a href="/portal/" class="no-print hidden lg:inline-flex gp-hdr-btn" style="border: 1px solid var(--rule); color: var(--mid-navy);">Portal</a>
+                    <button id="logout-button" type="button" class="no-print gp-hdr-btn" style="color: var(--grey);">Keluar</button>
                 </div>
             </div>
         </header>
 
         <!-- Main Workspace Shell -->
-        <div id="sim-shell" class="max-w-[1440px] w-full mx-auto px-5 md:px-8 py-7 md:py-9 flex-grow">
+        <div id="sim-shell" class="max-w-[1440px] w-full mx-auto px-4 md:px-8 py-6 md:py-8 flex-grow">
 
-            <!-- Title & Preset Bar -->
-            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-7 pb-5" style="border-bottom: 1px solid var(--rule);">
-                <div>
-                    <h1 class="text-3xl md:text-4xl font-bold leading-tight" style="color: var(--navy);">
-                        Simulasi mekanisme <span style="color: var(--gold-text);"><em>fee</em> kinerja &amp; <em>roll-up</em></span>
-                    </h1>
-                    <p class="font-serif-gp text-base md:text-lg mt-1.5" style="color: var(--mid-navy);">
-                        Struktur 0/5/25 &middot; <em>Last Crystallized HWM</em> (Opsi A) &middot; satu kelas unit seragam &middot; <em>full roll-up</em> 1 Januari.
-                    </p>
-                </div>
-                <div class="hide-in-pres flex flex-wrap items-center gap-2">
-                    <button id="preset-arif" type="button" data-preset="arif_2026" class="preset-btn px-3.5 py-2 rounded-md text-xs font-semibold transition"></button>
-                    <button id="preset-multi" type="button" data-preset="multi_partner_demo" class="preset-btn px-3.5 py-2 rounded-md text-xs font-semibold transition"></button>
-                    <button id="btn-reset" type="button" class="px-3 py-2 rounded-md text-xs font-semibold" style="border: 1px solid var(--rule); color: var(--mid-navy);">Reset</button>
+            <!-- Print-Only Executive Tear-Sheet Header -->
+            <div class="print-only pb-4 mb-5" style="border-bottom: 2px solid var(--navy-deep);">
+                <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;">
+                    <div>
+                        <img src="/logo.webp" alt="Ganetika Capital Partners" style="height:28px;margin-bottom:8px;">
+                        <h1 style="font-size:22px;font-weight:700;color:var(--navy-deep);margin:0;">Ringkasan Simulasi Fee &amp; Full Roll-Up (0/5/25)</h1>
+                        <p id="print-scenario-meta" style="font-size:11px;color:var(--mid-navy);margin:4px 0 0;"></p>
+                    </div>
+                    <div id="print-date-meta" style="text-align:right;font-size:11px;color:var(--grey);"></div>
                 </div>
             </div>
 
-            <!-- Two-column layout: Controls (left) + Live Analytical Stage (right) -->
+            <!-- Title & Preset Bar -->
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+                <div>
+                    <div class="text-[11px] font-bold tracking-[0.11em] uppercase mb-1" style="color: var(--gold-text);">Partnership Economics · Data Ilustratif</div>
+                    <h1 class="text-3xl md:text-4xl font-bold leading-tight" style="color: var(--navy);">
+                        Simulasi Mekanisme <span style="color: var(--gold-text);">Performance Fee &amp; Full Roll-Up</span>
+                    </h1>
+                    <p id="preset-description" class="text-sm mt-1.5 max-w-2xl leading-relaxed" style="color: var(--mid-navy);"></p>
+                </div>
+                <div class="hide-in-pres flex flex-wrap items-center gap-2 shrink-0">
+                    <button id="preset-arif" type="button" data-preset="arif_2026" class="preset-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer"></button>
+                    <button id="preset-multi" type="button" data-preset="multi_partner_demo" class="preset-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer"></button>
+                    <button id="preset-downside" type="button" data-preset="downside_protection" class="preset-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition cursor-pointer"></button>
+                    <button id="btn-reset" type="button" class="px-3 py-2 rounded-lg text-xs font-semibold cursor-pointer hover:opacity-80" style="border: 1px solid var(--rule); color: var(--mid-navy); background: #FFFFFF;">Reset</button>
+                </div>
+            </div>
+
+            <!-- 4-Pillar Partnership Principle Strip (Tour Step 1) -->
+            <section id="tour-pillars" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-7 pb-6" style="border-bottom: 1px solid var(--rule);">
+                <div class="rounded-lg p-3.5" style="background: var(--panel); border: 1px solid #E5E0D6;">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-serif-gp text-2xl font-bold leading-none" style="color: var(--navy-deep);">0%</span>
+                        <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="management-fee" title="Lihat definisi Management Fee">?</button>
+                    </div>
+                    <div class="text-xs font-bold mt-1.5" style="color: var(--navy);">Management Fee</div>
+                    <div class="text-[11px] mt-0.5 leading-snug" style="color: var(--mid-navy);">Tanpa biaya pengelolaan tahunan atas aset kelolaan.</div>
+                </div>
+                <div class="rounded-lg p-3.5" style="background: var(--panel); border: 1px solid #E5E0D6;">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-serif-gp text-2xl font-bold leading-none" style="color: var(--navy-deep);">5%</span>
+                        <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="hurdle-rate" title="Lihat definisi Hurdle Rate">?</button>
+                    </div>
+                    <div class="text-xs font-bold mt-1.5" style="color: var(--navy);">Hurdle Rate</div>
+                    <div class="text-[11px] mt-0.5 leading-snug" style="color: var(--mid-navy);">5% return pertama per tahun 100% menjadi hak LP.</div>
+                </div>
+                <div class="rounded-lg p-3.5" style="background: var(--panel); border: 1px solid #E5E0D6;">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-serif-gp text-2xl font-bold leading-none" style="color: var(--navy-deep);">25%</span>
+                        <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="performance-fee" title="Lihat definisi Performance Fee">?</button>
+                    </div>
+                    <div class="text-xs font-bold mt-1.5" style="color: var(--navy);">Performance Fee</div>
+                    <div class="text-[11px] mt-0.5 leading-snug" style="color: var(--mid-navy);">Hanya atas excess return di atas hurdle (no catch-up).</div>
+                </div>
+                <div class="rounded-lg p-3.5" style="background: var(--gold-soft); border: 1px solid #E4CE9E;">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-serif-gp text-2xl font-bold leading-none" style="color: var(--gold-text);">Opsi A</span>
+                        <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="hwm" title="Lihat definisi Last Crystallized HWM">?</button>
+                    </div>
+                    <div class="text-xs font-bold mt-1.5" style="color: var(--navy);">Last Crystallized HWM</div>
+                    <div class="text-[11px] mt-0.5 leading-snug" style="color: var(--mid-navy);">HWM tidak turun saat drawdown; naik hanya saat fee terkristalisasi.</div>
+                </div>
+            </section>
+
+            <!-- Two-column layout: Streamlined Controls (left) + Live Analytical Stage (right) -->
             <div id="sim-layout" class="grid grid-cols-1 xl:grid-cols-12 gap-7 items-start">
 
-                <!-- LEFT: INTERACTIVE CONTROLS -->
-                <aside id="sim-controls-panel" class="xl:col-span-4 space-y-5 xl:sticky xl:top-24">
+                <!-- LEFT: STREAMLINED INTERACTIVE CONTROLS (Tour Step 2) -->
+                <aside id="sim-controls-panel" class="xl:col-span-4 space-y-5 xl:sticky xl:top-20">
+                    <div id="tour-controls" class="space-y-5">
 
-                    <!-- Closing Valuation Controls -->
-                    <section class="rounded-lg p-5" style="background: var(--panel);">
-                        <h2 class="text-[11px] font-bold tracking-[0.08em] uppercase mb-4" style="color: var(--gold-text);">Penilaian Akhir Tahun (31 Des 2026)</h2>
+                        <!-- Closing Valuation Controls -->
+                        <section class="rounded-xl p-5" style="background: var(--panel); border: 1px solid #E5E0D6;">
+                            <div class="flex items-center justify-between gap-2 mb-3.5">
+                                <h2 class="text-[11px] font-bold tracking-[0.09em] uppercase" style="color: var(--gold-text);">Penilaian Akhir Tahun · 31 Des 2026</h2>
+                                <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="nav" title="Lihat definisi NAV">?</button>
+                            </div>
 
-                        <!-- Closing Gross NAV -->
-                        <div class="mb-5">
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <label for="input-closing-nav" class="text-xs font-semibold" style="color: var(--navy);">NAV Gross / Unit (Rp)</label>
-                                <input id="input-closing-nav" type="number" min="500" max="3000" step="10" class="gp-input w-28 text-right font-semibold" value="1400">
+                            <!-- 1-Click Quick Scenarios -->
+                            <div class="mb-4">
+                                <div class="text-[11px] font-semibold mb-2" style="color: var(--mid-navy);">Skenario Cepat (1-Klik)</div>
+                                <div class="flex flex-wrap gap-1.5" id="quick-nav-chips">
+                                    <button type="button" class="gp-chip" data-quick-nav="920">Koreksi (920)</button>
+                                    <button type="button" class="gp-chip" data-quick-nav="1050">Hurdle (1.050)</button>
+                                    <button type="button" class="gp-chip" data-quick-nav="1250">Tumbuh (1.250)</button>
+                                    <button type="button" class="gp-chip" data-quick-nav="1400">Kuat (1.400)</button>
+                                </div>
                             </div>
-                            <input id="slider-closing-nav" type="range" min="800" max="2200" step="10" class="gp-slider" value="1400">
-                            <div class="flex justify-between text-[10.5px] mt-1" style="color: var(--grey);">
-                                <span>Rp 800</span><span>Rp 1.500</span><span>Rp 2.200</span>
-                            </div>
-                        </div>
 
-                        <!-- Optional CV Tax Accrual -->
-                        <div>
-                            <div class="flex items-center justify-between gap-2 mb-1">
-                                <label for="input-tax-accrual" class="text-xs font-semibold" style="color: var(--navy);">Akrual Pajak CV (opsional, Rp)</label>
-                                <input id="input-tax-accrual" type="number" min="0" max="100000000" step="500000" class="gp-input w-32 text-right font-semibold" value="0">
+                            <!-- Closing Gross NAV -->
+                            <div class="mb-4">
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <label for="input-closing-nav" class="text-xs font-semibold" style="color: var(--navy);">
+                                        Gross NAV / Unit (Rp)
+                                        <span id="nav-vs-anchor-badge" class="ml-1 inline-block px-1.5 py-0.5 rounded text-[10px] font-bold"></span>
+                                    </label>
+                                    <input id="input-closing-nav" type="number" min="400" max="3000" step="10" class="gp-input w-24 text-right font-semibold" value="1400">
+                                </div>
+                                <input id="slider-closing-nav" type="range" min="600" max="2200" step="10" class="gp-slider" value="1400">
+                                <div class="flex justify-between text-[10.5px] mt-1" style="color: var(--grey);">
+                                    <span>Rp 600</span><span>Rp 1.400</span><span>Rp 2.200</span>
+                                </div>
                             </div>
-                            <input id="slider-tax-accrual" type="range" min="0" max="30000000" step="250000" class="gp-slider" value="0">
-                            <p class="text-[11px] mt-1.5 leading-snug" style="color: var(--mid-navy);">
-                                PPh Badan atas <em>realized gain</em> &amp; dividen (dikurangi kredit PPh 24). Mengurangi aset sebelum <em>fee</em> GP dihitung.
+
+                            <!-- Collapsible Tax Accrual CV -->
+                            <details id="tax-details" class="gp-details pt-3.5 mt-3.5" style="border-top: 1px solid var(--rule);">
+                                <summary class="text-xs font-semibold" style="color: var(--navy);">
+                                    <span class="flex items-center gap-1.5">
+                                        Tax Accrual CV (Opsional)
+                                        <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="tax-accrual" title="Lihat definisi Tax Accrual CV">?</button>
+                                    </span>
+                                    <span class="flex items-center gap-1.5">
+                                        <span id="tax-summary-pill" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold" style="background: #FFFFFF; color: var(--mid-navy); border: 1px solid var(--rule);">Rp 0</span>
+                                        <span class="gp-chevron text-[10px]" style="color: var(--mid-navy);">&#9662;</span>
+                                    </span>
+                                </summary>
+                                <div class="mt-3 pt-1">
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <label for="input-tax-accrual" class="text-[11.5px] font-medium" style="color: var(--mid-navy);">Nilai Cadangan Pajak (Rp)</label>
+                                        <input id="input-tax-accrual" type="number" min="0" max="100000000" step="500000" class="gp-input w-32 text-right font-semibold" value="0">
+                                    </div>
+                                    <input id="slider-tax-accrual" type="range" min="0" max="30000000" step="250000" class="gp-slider" value="0">
+                                    <p class="text-[11px] mt-1.5 leading-relaxed" style="color: var(--mid-navy);">
+                                        PPh Badan atas <em>realized gain</em> &amp; dividen. Dikurangkan sebelum <em>Effective NAV</em> dan <em>Performance Fee</em> GP dihitung.
+                                    </p>
+                                </div>
+                            </details>
+
+                            <!-- Collapsible What-If Parameters -->
+                            <details id="whatif-details" class="gp-details pt-3.5 mt-3.5" style="border-top: 1px solid var(--rule);">
+                                <summary class="text-xs font-semibold" style="color: var(--navy);">
+                                    <span>Parameter What-If <span id="whatif-badge" class="ml-1 text-[10.5px] font-normal" style="color: var(--mid-navy);">(Bawaan: 0 / 5 / 25)</span></span>
+                                    <span class="gp-chevron text-[10px]" style="color: var(--mid-navy);">&#9662;</span>
+                                </summary>
+                                <div class="grid grid-cols-2 gap-3 mt-3">
+                                    <div>
+                                        <label for="input-hurdle-rate" class="block text-[11px] font-semibold mb-1" style="color: var(--navy);">Hurdle Rate (%)</label>
+                                        <input id="input-hurdle-rate" type="number" min="0" max="20" step="0.5" class="gp-input text-right" value="5">
+                                    </div>
+                                    <div>
+                                        <label for="input-fee-rate" class="block text-[11px] font-semibold mb-1" style="color: var(--navy);">Performance Fee (%)</label>
+                                        <input id="input-fee-rate" type="number" min="0" max="50" step="1" class="gp-input text-right" value="25">
+                                    </div>
+                                </div>
+                                <div class="mt-2 flex justify-end">
+                                    <button id="btn-reset-whatif" type="button" class="hidden text-[11px] font-semibold hover:underline cursor-pointer" style="color: var(--gold-text); background: transparent; border: none; padding: 0;">Kembalikan ke 0 / 5 / 25</button>
+                                </div>
+                            </details>
+                        </section>
+
+                        <!-- Tranche Schedule Editor -->
+                        <section class="rounded-xl p-5" style="background: var(--panel); border: 1px solid #E5E0D6;">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <h2 class="text-[11px] font-bold tracking-[0.09em] uppercase" style="color: var(--gold-text);">Jadwal Setoran (Tranche)</h2>
+                                        <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="tranche" title="Lihat definisi Tranche">?</button>
+                                    </div>
+                                    <div id="tranche-editor-summary" class="text-[11.5px] mt-0.5 font-medium" style="color: var(--mid-navy);"></div>
+                                </div>
+                                <button id="btn-add-tranche" type="button" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg transition cursor-pointer shrink-0" style="background: var(--navy-deep); color: var(--gold-light);">+ Tambah</button>
+                            </div>
+                            <div id="tranche-editor-list" class="space-y-2.5 max-h-[410px] overflow-y-auto pr-1"></div>
+                            <p class="text-[11px] mt-3 leading-relaxed" style="color: var(--grey);">
+                                Setiap perubahan nominal, <em>Entry NAV</em>, atau peran (LP/GP) langsung memperbarui seluruh tabel &amp; grafik di browser Anda.
                             </p>
-                        </div>
+                        </section>
 
-                        <!-- Collapsible What-If Parameters -->
-                        <details class="mt-4 pt-4" style="border-top: 1px solid var(--rule);">
-                            <summary class="text-xs font-semibold cursor-pointer select-none" style="color: var(--mid-navy);">Parameter <em>what-if</em> (bawaan: 0 / 5 / 25)</summary>
-                            <div class="grid grid-cols-2 gap-3 mt-3">
-                                <div>
-                                    <label for="input-hurdle-rate" class="block text-[11px] font-semibold mb-1" style="color: var(--navy);">Hurdle (%)</label>
-                                    <input id="input-hurdle-rate" type="number" min="0" max="20" step="0.5" class="gp-input text-right" value="5">
-                                </div>
-                                <div>
-                                    <label for="input-fee-rate" class="block text-[11px] font-semibold mb-1" style="color: var(--navy);">Perf. Fee (%)</label>
-                                    <input id="input-fee-rate" type="number" min="0" max="50" step="1" class="gp-input text-right" value="25">
-                                </div>
-                            </div>
-                        </details>
-                    </section>
-
-                    <!-- Tranche Editor -->
-                    <section class="rounded-lg p-5" style="background: var(--panel);">
-                        <div class="flex items-center justify-between mb-3">
-                            <h2 class="text-[11px] font-bold tracking-[0.08em] uppercase" style="color: var(--gold-text);">Jadwal Setoran (Tranche)</h2>
-                            <button id="btn-add-tranche" type="button" class="text-xs font-semibold px-2.5 py-1 rounded transition" style="background: var(--navy-deep); color: var(--gold-light);">+ Tambah</button>
-                        </div>
-                        <div id="tranche-editor-list" class="space-y-2.5 max-h-[360px] overflow-y-auto pr-1"></div>
-                        <p class="text-[11px] mt-3 leading-snug" style="color: var(--grey);">
-                            Ubah nominal, NAV masuk, atau peran (LP/GP). Seluruh angka di kanan diperbarui secara langsung di browser.
-                        </p>
-                    </section>
-
-                    <!-- Multi-Year Drawdown Sliders -->
-                    <section class="rounded-lg p-5" style="background: var(--panel);">
-                        <h2 class="text-[11px] font-bold tracking-[0.08em] uppercase mb-3" style="color: var(--gold-text);">Skenario 2027&ndash;2029 (Opsi A HWM)</h2>
-                        <div id="my-sliders-container" class="space-y-3.5"></div>
-                    </section>
+                    </div>
                 </aside>
 
                 <!-- RIGHT: LIVE ANALYTICAL STAGE -->
-                <main class="xl:col-span-8 space-y-6">
+                <main class="xl:col-span-8 space-y-7">
 
-                    <!-- 1. Navy Deep KPI Bridge (Gross -> Fee -> Nett) -->
-                    <section class="rounded-lg p-6 md:p-7" style="background: var(--navy-deep); color: var(--cream);">
+                    <!-- 1. Navy Deep KPI Bridge (Gross -> Fee -> Nett) (Tour Step 3) -->
+                    <section id="tour-bridge" class="rounded-xl p-6 md:p-7" style="background: var(--navy-deep); color: var(--cream);">
                         <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-5">
-                            <h2 class="font-serif-gp text-2xl font-bold" style="color: var(--cream);">
-                                Jembatan nilai LP: <span id="bridge-headline" style="color: var(--gold-light);"></span>
+                            <h2 class="font-serif-gp text-2xl md:text-[27px] font-bold" style="color: var(--cream);">
+                                Jembatan Nilai LP: <span id="bridge-headline" style="color: var(--gold-light);"></span>
                             </h2>
-                            <span id="effective-nav-pill" class="text-xs font-medium" style="color: var(--pale);"></span>
+                            <div class="flex items-center gap-1.5">
+                                <span id="effective-nav-pill" class="text-xs font-medium" style="color: var(--pale);"></span>
+                                <button type="button" class="gp-glossary-trigger" style="color: var(--pale);" data-glossary="gross-vs-nett" title="Lihat definisi Gross vs Nett">?</button>
+                            </div>
                         </div>
+
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-                            <div class="rounded-md p-4" style="background: #152E4D;">
+                            <div class="rounded-lg p-4" style="background: #152E4D;">
                                 <div class="text-[10px] font-bold tracking-[0.07em] uppercase" style="color: var(--pale);">Modal Disetor LP</div>
                                 <div id="kpi-contributed" class="font-serif-gp text-2xl md:text-[26px] font-bold mt-1" style="color: var(--cream);"></div>
-                                <div id="kpi-contributed-sub" class="text-xs mt-1" style="color: var(--mist);"></div>
+                                <div id="kpi-contributed-exact" class="text-[10.5px] mt-0.5" style="color: var(--pale);"></div>
+                                <div id="kpi-contributed-sub" class="text-[11px] mt-1" style="color: var(--mist);"></div>
                             </div>
-                            <div class="rounded-md p-4" style="background: #152E4D;">
+                            <div class="rounded-lg p-4" style="background: #152E4D;">
                                 <div class="text-[10px] font-bold tracking-[0.07em] uppercase" style="color: var(--pale);">Nilai Gross LP</div>
                                 <div id="kpi-gross" class="font-serif-gp text-2xl md:text-[26px] font-bold mt-1" style="color: var(--cream);"></div>
-                                <div id="kpi-gross-sub" class="text-xs mt-1" style="color: var(--mist);"></div>
+                                <div id="kpi-gross-exact" class="text-[10.5px] mt-0.5" style="color: var(--pale);"></div>
+                                <div id="kpi-gross-sub" class="text-[11px] mt-1" style="color: var(--mist);"></div>
                             </div>
-                            <div class="rounded-md p-4" style="background: #152E4D;">
-                                <div class="text-[10px] font-bold tracking-[0.07em] uppercase" style="color: var(--pale);">Fee Kinerja LP</div>
+                            <div class="rounded-lg p-4" style="background: #152E4D;">
+                                <div class="text-[10px] font-bold tracking-[0.07em] uppercase" style="color: var(--pale);">Performance Fee LP</div>
                                 <div id="kpi-fee" class="font-serif-gp text-2xl md:text-[26px] font-bold mt-1" style="color: var(--gold-light);"></div>
-                                <div id="kpi-fee-sub" class="text-xs mt-1" style="color: var(--mist);"></div>
+                                <div id="kpi-fee-exact" class="text-[10.5px] mt-0.5" style="color: var(--pale);"></div>
+                                <div id="kpi-fee-sub" class="text-[11px] mt-1" style="color: var(--mist);"></div>
                             </div>
-                            <div class="rounded-md p-4" style="background: #152E4D;">
+                            <div class="rounded-lg p-4" style="background: #152E4D;">
                                 <div class="text-[10px] font-bold tracking-[0.07em] uppercase" style="color: var(--pale);">Nilai Nett LP</div>
-                                <div id="kpi-net" class="font-serif-gp text-2xl md:text-[26px] font-bold mt-1" style="color: var(--signal-green-light);"></div>
-                                <div id="kpi-net-sub" class="text-xs font-semibold mt-1" style="color: var(--signal-green-light);"></div>
+                                <div id="kpi-net" class="font-serif-gp text-2xl md:text-[26px] font-bold mt-1"></div>
+                                <div id="kpi-net-exact" class="text-[10.5px] mt-0.5" style="color: var(--pale);"></div>
+                                <div id="kpi-net-sub" class="text-[11px] font-semibold mt-1"></div>
                             </div>
                         </div>
 
-                        <!-- Inline SVG Split Bar + Fee Bar Chart -->
-                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                        <!-- 3-Segment Equity Attribution Bar + Fee Bar Chart -->
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                             <div class="lg:col-span-6">
-                                <div class="text-[10.5px] font-bold tracking-[0.08em] uppercase mb-2.5" style="color: var(--pale);">Pembagian Aset Bersih (LP vs Fee GP)</div>
-                                <div id="chart-split-bar" class="pt-3"></div>
+                                <div class="flex items-center gap-1.5 mb-2">
+                                    <span class="text-[10.5px] font-bold tracking-[0.08em] uppercase" style="color: var(--pale);">Pembagian Aset Nett (LP, Co-Invest GP &amp; Fee GP)</span>
+                                    <button type="button" class="gp-glossary-trigger" style="color: var(--pale);" data-glossary="co-investment" title="Lihat definisi GP Co-Investment & Fee Pool">?</button>
+                                </div>
+                                <div id="chart-split-bar"></div>
+                                <div id="split-bar-legend" class="mt-3 space-y-1.5 text-xs"></div>
                             </div>
                             <div class="lg:col-span-6">
-                                <div class="text-[10.5px] font-bold tracking-[0.08em] uppercase mb-2.5" style="color: var(--pale);">Fee per Unit Menurut Seri &amp; HWM (Rp)</div>
+                                <div class="text-[10.5px] font-bold tracking-[0.08em] uppercase mb-2" style="color: var(--pale);">Performance Fee / Unit per Tranche &amp; HWM (Rp)</div>
                                 <div id="chart-fee-bars"></div>
                             </div>
                         </div>
                     </section>
 
-                    <!-- 2. Per-Tranche Valuation Table (LP Clarity Format) -->
-                    <section>
-                        <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-3">
-                            <h2 class="font-serif-gp text-2xl font-bold" style="color: var(--navy);">
-                                Penilaian per seri <span style="color: var(--gold-text);">dari gross ke nett</span>
-                            </h2>
-                            <span id="table-sub-note" class="text-xs" style="color: var(--mid-navy);"></span>
+                    <!-- 2. Per-Tranche Valuation Table + Clickable Formula Inspector (Tour Step 4) -->
+                    <section id="tour-tranche-table">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h2 class="font-serif-gp text-2xl font-bold" style="color: var(--navy);">
+                                        Penilaian per Tranche: <span style="color: var(--gold-text);">Gross ke Nett</span>
+                                    </h2>
+                                    <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="tranche" title="Lihat definisi Tranche">?</button>
+                                </div>
+                                <span id="table-sub-note" class="text-xs" style="color: var(--mid-navy);"></span>
+                            </div>
+                            <span class="no-print inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0" style="background: var(--gold-soft); color: var(--gold-text); border: 1px solid #E4CE9E;">
+                                Klik baris untuk bedah formula
+                            </span>
                         </div>
-                        <div class="overflow-x-auto rounded-md" style="border: 1px solid var(--rule);">
+
+                        <div class="overflow-x-auto rounded-lg" style="border: 1px solid var(--rule); background: #FFFFFF;">
                             <table class="gp-table">
                                 <thead>
                                     <tr>
-                                        <th style="text-align:left;">Seri / Partner</th>
+                                        <th style="text-align:left;">Tranche / Partner</th>
                                         <th style="text-align:center;">Peran</th>
                                         <th style="text-align:right;">Unit</th>
                                         <th style="text-align:right;">HWM</th>
@@ -383,28 +590,40 @@
                                 <tbody id="tranche-table-body"></tbody>
                             </table>
                         </div>
-                        <p class="text-[11px] mt-2 leading-relaxed" style="color: var(--grey);">
-                            Baris abu-abu menandakan seri berada di bawah <em>hurdle</em> sehingga <em>fee</em> nol. Baris kuning lembut menandakan modal GP yang tetap dikenai formula yang sama demi menjaga satu kelas unit seragam.
+
+                        <!-- Interactive Formula Inspector -->
+                        <div id="tranche-formula-inspector" class="mt-3.5 rounded-lg p-4 md:p-5" style="background: #FFFFFF; border: 1px solid var(--rule); border-left: 4px solid var(--gold);"></div>
+
+                        <p class="text-[11px] mt-2.5 leading-relaxed" style="color: var(--grey);">
+                            Baris abu-abu menandakan <em>tranche</em> berada di bawah <em>hurdle</em> sehingga <em>performance fee</em> nol. Baris krem keemasan menandakan <em>co-investment</em> GP yang tetap memakai formula yang sama demi menjaga <em>uniform unit class</em>.
                         </p>
                     </section>
 
-                    <!-- 3. Year-End Full Roll-Up & 4 Control Checks -->
-                    <section class="rounded-lg p-6" style="background: var(--panel);">
-                        <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-2 mb-4">
+                    <!-- 3. Year-End Full Roll-Up & Collapsible 4-Check Reconciliation (Tour Step 5) -->
+                    <section id="tour-rollup" class="rounded-xl p-5 md:p-6" style="background: var(--panel); border: 1px solid #E5E0D6;">
+                        <div class="flex flex-col md:flex-row md:items-baseline justify-between gap-3 mb-4">
                             <div>
-                                <h2 class="font-serif-gp text-2xl font-bold" style="color: var(--navy);">
-                                    <em>Full roll-up</em> <span style="color: var(--gold-text);">1 Januari 2027</span>
-                                </h2>
-                                <p class="text-xs mt-1" style="color: var(--mid-navy);">Seluruh seri dilebur ke satu kelas unit seragam pada harga <em>NAV nett Seri Induk</em>.</p>
+                                <div class="flex items-center gap-2">
+                                    <h2 class="font-serif-gp text-2xl font-bold" style="color: var(--navy);">
+                                        Full Roll-Up · <span style="color: var(--gold-text);">1 Januari 2027</span>
+                                    </h2>
+                                    <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="full-rollup" title="Lihat definisi Full Roll-Up">?</button>
+                                </div>
+                                <p class="text-xs mt-1 leading-relaxed" style="color: var(--mid-navy);">
+                                    Seluruh <em>tranche</em> dilebur ke satu <em>uniform unit class</em> pada harga <em>Anchor Nett NAV</em> (<em>Seri Induk</em>) tanpa mengubah Nilai Nett milik LP.
+                                </p>
                             </div>
-                            <div class="text-left md:text-right">
-                                <div class="text-[10px] font-bold tracking-[0.07em] uppercase" style="color: var(--gold-text);">Anchor Net NAV (Roll-Up)</div>
+                            <div class="text-left md:text-right shrink-0 rounded-lg px-3.5 py-2" style="background: var(--cream); border: 1px solid var(--rule);">
+                                <div class="flex items-center md:justify-end gap-1 text-[10px] font-bold tracking-[0.07em] uppercase" style="color: var(--gold-text);">
+                                    <span>Anchor Nett NAV (Roll-Up)</span>
+                                    <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="seri-induk" title="Lihat definisi Anchor Nett NAV">?</button>
+                                </div>
                                 <div id="rollup-anchor-nav" class="font-serif-gp text-2xl font-bold" style="color: var(--navy-deep);"></div>
                                 <div id="rollup-next-hurdle" class="text-[11px]" style="color: var(--mid-navy);"></div>
                             </div>
                         </div>
 
-                        <div class="overflow-x-auto rounded-md mb-4" style="border: 1px solid var(--rule); background: var(--cream);">
+                        <div class="overflow-x-auto rounded-lg mb-4" style="border: 1px solid var(--rule); background: var(--cream);">
                             <table class="gp-table">
                                 <thead>
                                     <tr>
@@ -421,26 +640,54 @@
                             </table>
                         </div>
 
-                        <!-- 4 Hard Accounting Control Checks -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5" id="checks-grid"></div>
+                        <!-- Collapsible Accounting Reconciliation -->
+                        <details class="gp-details rounded-lg" style="background: #FFFFFF; border: 1px solid var(--rule);">
+                            <summary id="recon-summary" class="px-4 py-3 text-xs font-semibold"></summary>
+                            <div class="px-4 pb-4 pt-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="checks-grid"></div>
+                        </details>
                     </section>
 
-                    <!-- 4. Multi-Year Drawdown & Opsi A (Last Crystallized HWM) -->
-                    <section>
-                        <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-3">
-                            <h2 class="font-serif-gp text-2xl font-bold" style="color: var(--navy);">
-                                Skenario multi-tahun: <span style="color: var(--gold-text);"><em>Last Crystallized HWM</em> (Opsi A)</span>
-                            </h2>
-                            <span id="my-start-note" class="text-xs" style="color: var(--mid-navy);"></span>
+                    <!-- 4. Multi-Year Drawdown & Opsi A (Last Crystallized HWM) (Tour Step 6) -->
+                    <section id="tour-multiyear" class="rounded-xl p-5 md:p-6" style="background: #FFFFFF; border: 1px solid var(--rule);">
+                        <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-4">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h2 class="font-serif-gp text-2xl font-bold" style="color: var(--navy);">
+                                        Skenario Multi-Tahun (2027&ndash;2029): <span style="color: var(--gold-text);">Last Crystallized HWM</span>
+                                    </h2>
+                                    <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="hwm" title="Lihat definisi Opsi A HWM">?</button>
+                                </div>
+                                <span id="my-start-note" class="text-xs" style="color: var(--mid-navy);"></span>
+                            </div>
                         </div>
+
+                        <!-- Inline Multi-Year Controls (Right next to the chart!) -->
+                        <div class="rounded-lg p-4 mb-5" style="background: var(--panel); border: 1px solid #E5E0D6;">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
+                                <span class="text-[11px] font-bold tracking-[0.08em] uppercase" style="color: var(--gold-text);">Uji Lintasan NAV 2027&ndash;2029</span>
+                                <div class="flex flex-wrap gap-1.5" id="my-quick-patterns">
+                                    <button type="button" class="gp-chip" data-my-pattern="recovery">Koreksi &amp; Pemulihan</button>
+                                    <button type="button" class="gp-chip" data-my-pattern="steady">Tumbuh Stabil</button>
+                                    <button type="button" class="gp-chip" data-my-pattern="volatile">Volatilitas Tinggi</button>
+                                </div>
+                            </div>
+                            <div id="my-sliders-container" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+                        </div>
+
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                            <div class="lg:col-span-7 rounded-md p-4" style="border: 1px solid var(--rule); background: #FFFFFF;">
+                            <div class="lg:col-span-7 rounded-lg p-3.5" style="border: 1px solid var(--rule); background: var(--cream);">
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold mb-2 px-1" style="color: var(--mid-navy);">
+                                    <span class="inline-flex items-center gap-1.5"><span style="width:16px;height:3px;background:#C4984F;display:inline-block;border-radius:2px;"></span>Nett NAV</span>
+                                    <span class="inline-flex items-center gap-1.5"><span style="width:16px;height:0;border-top:2px dashed #10263E;display:inline-block;"></span>Active Hurdle (Opsi A)</span>
+                                    <span class="inline-flex items-center gap-1.5"><span style="width:9px;height:9px;border-radius:999px;background:#85652B;display:inline-block;"></span>Crystallized (HWM Naik)</span>
+                                </div>
                                 <div id="chart-multiyear"></div>
                             </div>
                             <div class="lg:col-span-5 space-y-2.5" id="my-cards-list"></div>
                         </div>
-                        <div class="rounded-md px-5 py-3.5 mt-4 font-quote-gp text-[14.5px]" style="background: var(--panel); color: var(--navy);">
-                            GP tidak menagihkan kerugian kepada LP; HWM tidak turun saat NAV melemah dan baru naik kembali setelah <strong><em>fee</em></strong> terkristalisasi di atas <strong><em>hurdle</em></strong>.
+
+                        <div class="rounded-lg px-5 py-3.5 mt-4 font-quote-gp text-[14.5px] leading-relaxed" style="background: var(--panel); color: var(--navy); border-left: 3px solid var(--gold);">
+                            GP tidak menagihkan kerugian kepada LP; HWM tidak turun saat pasar mengalami <em>drawdown</em> dan baru naik kembali setelah <em>performance fee</em> terkristalisasi di atas <em>hurdle rate</em>.
                         </div>
                     </section>
 
@@ -448,10 +695,10 @@
             </div>
         </div>
 
-        <!-- Minimal Brand Footer -->
+        <!-- Boutique Footer -->
         <footer id="sim-footer" class="mt-auto" style="border-top: 1px solid var(--rule); background: var(--cream);">
-            <div class="max-w-[1440px] mx-auto px-5 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs" style="color: var(--grey);">
-                <span>Rahasia dan terbatas, untuk keperluan diskusi <em>partner</em>. Seluruh angka di halaman simulator ini adalah simulasi fiktif, bukan proyeksi imbal hasil.</span>
+            <div class="max-w-[1440px] mx-auto px-4 md:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs" style="color: var(--grey);">
+                <span>Rahasia dan terbatas, untuk keperluan diskusi partner. Seluruh angka di halaman simulator ini adalah data ilustratif, bukan proyeksi imbal hasil.</span>
                 <span class="font-serif-gp font-bold" style="color: var(--navy);">Ganetika Capital Partners</span>
             </div>
         </footer>
@@ -467,7 +714,9 @@
 
             let supabaseClient = null;
             let state = null;
+            let selectedTrancheId = null;
             let nextTrancheSeq = 100;
+            let lastAnchorNetNav = 1000;
 
             const authLoadingSection = document.getElementById('auth-loading-section');
             const loginSection = document.getElementById('login-section');
@@ -479,14 +728,14 @@
             const logoutButton = document.getElementById('logout-button');
 
             function escapeHtml(v) {
-                return String(v ?? '').replace(/[&<>"']/g, function (m) {
+                return String(v == null ? '' : v).replace(/[&<>"']/g, function (m) {
                     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m];
                 });
             }
 
-            // ---------- Auth Gate (matches /portal/index.html) ----------
+            // ---------- Auth Gate (matches /portal/index.html — DO NOT BYPASS) ----------
             function initSupabase() {
-                if (window.supabase && window.GanetikaLedgerEngine) {
+                if (window.supabase && window.GanetikaLedgerEngine && window.GanetikaSimulatorGuide) {
                     supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
                     supabaseClient.auth.onAuthStateChange(async function (_event, session) {
                         if (session) {
@@ -497,7 +746,7 @@
                     });
                     initGoogleSignIn();
                 } else {
-                    setTimeout(initSupabase, 150);
+                    setTimeout(initSupabase, 120);
                 }
             }
 
@@ -572,6 +821,10 @@
 
             logoutButton.addEventListener('click', async function () {
                 if (!supabaseClient) return;
+                if (window.GanetikaSimulatorGuide) {
+                    window.GanetikaSimulatorGuide.closeTour();
+                    window.GanetikaSimulatorGuide.closeGlossary();
+                }
                 authLoadingSection.classList.remove('hidden');
                 appSection.classList.add('hidden');
                 await supabaseClient.auth.signOut();
@@ -579,9 +832,11 @@
 
             // ---------- Simulator Logic ----------
             function clonePreset(id) {
-                const p = window.GanetikaLedgerEngine.PRESETS[id];
+                const p = window.GanetikaLedgerEngine.PRESETS[id] || window.GanetikaLedgerEngine.PRESETS.arif_2026;
                 return {
                     presetId: p.id,
+                    presetLabel: p.label,
+                    presetDescription: p.description,
                     gpName: p.gpName,
                     hurdleRatePct: p.hurdleRatePct,
                     feeRatePct: p.feeRatePct,
@@ -592,17 +847,43 @@
                 };
             }
 
+            function setClosingNav(val) {
+                const v = Math.max(100, Number(val) || 1000);
+                state.closingGrossNav = v;
+                document.getElementById('input-closing-nav').value = v;
+                document.getElementById('slider-closing-nav').value = Math.min(2200, Math.max(600, v));
+                renderAll();
+            }
+
             function initSimulator() {
-                if (state) return; // already initialized
-                document.getElementById('preset-arif').textContent = window.GanetikaLedgerEngine.PRESETS.arif_2026.label;
-                document.getElementById('preset-multi').textContent = window.GanetikaLedgerEngine.PRESETS.multi_partner_demo.label;
+                if (state) return;
+                const presets = window.GanetikaLedgerEngine.PRESETS;
+                document.getElementById('preset-arif').textContent = presets.arif_2026.label;
+                document.getElementById('preset-multi').textContent = presets.multi_partner_demo.label;
+                document.getElementById('preset-downside').textContent = presets.downside_protection.label;
+
+                window.GanetikaSimulatorGuide.init({
+                    getNav: function () { return state ? state.closingGrossNav : 1000; },
+                    setNav: function (v) { if (state) setClosingNav(v); },
+                    loadPreset: function (id) { loadPreset(id); },
+                    selectFirstTranche: function () {
+                        if (state && state.tranches.length > 0) {
+                            selectedTrancheId = state.tranches[0].id;
+                            renderAll();
+                        }
+                    },
+                    isPresentationMode: function () { return document.body.classList.contains('presentation-mode'); },
+                });
 
                 bindEvents();
                 loadPreset('arif_2026');
+                window.GanetikaSimulatorGuide.maybeShowWelcome();
             }
 
             function loadPreset(id) {
                 state = clonePreset(id);
+                selectedTrancheId = state.tranches.length > 0 ? state.tranches[0].id : null;
+                document.getElementById('preset-description').textContent = state.presetDescription;
                 syncTopControlsFromState();
                 renderTrancheEditor();
                 renderMySliders();
@@ -613,7 +894,7 @@
             function updatePresetButtons() {
                 document.querySelectorAll('.preset-btn').forEach(function (btn) {
                     const active = btn.getAttribute('data-preset') === state.presetId;
-                    btn.style.background = active ? 'var(--navy-deep)' : 'var(--panel)';
+                    btn.style.background = active ? 'var(--navy-deep)' : '#FFFFFF';
                     btn.style.color = active ? 'var(--gold-light)' : 'var(--navy)';
                     btn.style.border = active ? '1px solid var(--navy-deep)' : '1px solid var(--rule)';
                 });
@@ -621,11 +902,27 @@
 
             function syncTopControlsFromState() {
                 document.getElementById('input-closing-nav').value = state.closingGrossNav;
-                document.getElementById('slider-closing-nav').value = Math.min(2200, Math.max(800, state.closingGrossNav));
+                document.getElementById('slider-closing-nav').value = Math.min(2200, Math.max(600, state.closingGrossNav));
                 document.getElementById('input-tax-accrual').value = state.taxAccrualIdr;
                 document.getElementById('slider-tax-accrual').value = Math.min(30000000, Math.max(0, state.taxAccrualIdr));
                 document.getElementById('input-hurdle-rate').value = state.hurdleRatePct;
                 document.getElementById('input-fee-rate').value = state.feeRatePct;
+                updateWhatIfIndicator();
+            }
+
+            function updateWhatIfIndicator() {
+                const isDefault = Number(state.hurdleRatePct) === 5 && Number(state.feeRatePct) === 25;
+                document.getElementById('whatif-badge').textContent = isDefault
+                    ? '(Bawaan: 0 / 5 / 25)'
+                    : '(Kustom: 0 / ' + state.hurdleRatePct + ' / ' + state.feeRatePct + ')';
+                document.getElementById('btn-reset-whatif').classList.toggle('hidden', isDefault);
+            }
+
+            function updateQuickNavChips() {
+                document.querySelectorAll('[data-quick-nav]').forEach(function (btn) {
+                    const v = Number(btn.getAttribute('data-quick-nav'));
+                    btn.classList.toggle('active', Math.round(state.closingGrossNav) === v);
+                });
             }
 
             function bindEvents() {
@@ -639,15 +936,21 @@
                     loadPreset(state.presetId);
                 });
 
-                function syncNav(val) {
-                    const v = Math.max(100, Number(val) || 1000);
-                    state.closingGrossNav = v;
-                    document.getElementById('input-closing-nav').value = v;
-                    document.getElementById('slider-closing-nav').value = Math.min(2200, Math.max(800, v));
-                    renderAll();
-                }
-                document.getElementById('input-closing-nav').addEventListener('input', function (e) { syncNav(e.target.value); });
-                document.getElementById('slider-closing-nav').addEventListener('input', function (e) { syncNav(e.target.value); });
+                document.getElementById('btn-tour').addEventListener('click', function () {
+                    window.GanetikaSimulatorGuide.startTour(0);
+                });
+                document.getElementById('btn-glossary').addEventListener('click', function () {
+                    window.GanetikaSimulatorGuide.openGlossary();
+                });
+
+                document.querySelectorAll('[data-quick-nav]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        setClosingNav(Number(btn.getAttribute('data-quick-nav')));
+                    });
+                });
+
+                document.getElementById('input-closing-nav').addEventListener('input', function (e) { setClosingNav(e.target.value); });
+                document.getElementById('slider-closing-nav').addEventListener('input', function (e) { setClosingNav(e.target.value); });
 
                 function syncTax(val) {
                     const v = Math.max(0, Number(val) || 0);
@@ -661,10 +964,20 @@
 
                 document.getElementById('input-hurdle-rate').addEventListener('input', function (e) {
                     state.hurdleRatePct = Math.max(0, Number(e.target.value) || 0);
+                    updateWhatIfIndicator();
                     renderAll();
                 });
                 document.getElementById('input-fee-rate').addEventListener('input', function (e) {
                     state.feeRatePct = Math.min(100, Math.max(0, Number(e.target.value) || 0));
+                    updateWhatIfIndicator();
+                    renderAll();
+                });
+                document.getElementById('btn-reset-whatif').addEventListener('click', function () {
+                    state.hurdleRatePct = 5;
+                    state.feeRatePct = 25;
+                    document.getElementById('input-hurdle-rate').value = 5;
+                    document.getElementById('input-fee-rate').value = 25;
+                    updateWhatIfIndicator();
                     renderAll();
                 });
 
@@ -679,12 +992,45 @@
                         amountIdr: 25000000,
                         entryNav: 1200,
                     });
+                    selectedTrancheId = newId;
                     renderTrancheEditor();
                     renderAll();
                 });
 
+                document.querySelectorAll('[data-my-pattern]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const pat = btn.getAttribute('data-my-pattern');
+                        const base = Math.max(600, Math.round(lastAnchorNetNav / 10) * 10);
+                        let navs;
+                        if (pat === 'recovery') {
+                            navs = [
+                                Math.round((base * 0.85) / 10) * 10,
+                                Math.round((base * 0.98) / 10) * 10,
+                                Math.round((base * 1.18) / 10) * 10,
+                            ];
+                        } else if (pat === 'steady') {
+                            navs = [
+                                Math.round((base * 1.08) / 10) * 10,
+                                Math.round((base * 1.18) / 10) * 10,
+                                Math.round((base * 1.30) / 10) * 10,
+                            ];
+                        } else {
+                            navs = [
+                                Math.round((base * 1.15) / 10) * 10,
+                                Math.round((base * 0.92) / 10) * 10,
+                                Math.round((base * 1.25) / 10) * 10,
+                            ];
+                        }
+                        state.yearlyNavs = navs.map(function (n) { return Math.min(2400, Math.max(600, n)); });
+                        renderMySliders();
+                        renderAll();
+                    });
+                });
+
                 // Presentation Mode & Print
                 document.getElementById('btn-pres').addEventListener('click', function () {
+                    window.GanetikaSimulatorGuide.closeTour();
+                    window.GanetikaSimulatorGuide.closeGlossary();
                     document.body.classList.add('presentation-mode');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 });
@@ -697,26 +1043,48 @@
                 document.getElementById('btn-print').addEventListener('click', function () { window.print(); });
             }
 
+            function findAnchorTrancheId() {
+                if (!state || state.tranches.length === 0) return null;
+                const sorted = state.tranches.slice().sort(function (a, b) {
+                    return String(a.date || '').localeCompare(String(b.date || ''));
+                });
+                return sorted[0].id;
+            }
+
             function renderTrancheEditor() {
                 const container = document.getElementById('tranche-editor-list');
+                const E = window.GanetikaLedgerEngine;
+                const anchorId = findAnchorTrancheId();
+
                 container.innerHTML = state.tranches.map(function (t, i) {
+                    const isAnchor = t.id === anchorId;
+                    const units = t.entryNav > 0 ? t.amountIdr / t.entryNav : 0;
+                    const hurdle = t.entryNav * (1 + state.hurdleRatePct / 100);
                     return (
-                        '<div class="rounded-md p-3" style="background: var(--cream); border: 1px solid var(--rule);" data-idx="' + i + '">' +
-                            '<div class="flex items-center justify-between gap-2 mb-2">' +
-                                '<input data-field="partner" value="' + escapeHtml(t.partner) + '" class="gp-input font-semibold" style="padding:4px 7px;font-size:12px;" placeholder="Partner">' +
-                                '<select data-field="role" class="gp-input" style="width:66px;padding:4px 5px;font-size:12px;">' +
+                        '<div class="rounded-lg p-3" style="background: var(--cream); border: 1px solid ' + (isAnchor ? '#DFC487' : 'var(--rule)') + ';" data-idx="' + i + '">' +
+                            '<div class="flex items-center justify-between gap-1.5 mb-2">' +
+                                '<input data-field="label" value="' + escapeHtml(t.label) + '" class="gp-input font-semibold" style="padding:4px 7px;font-size:11.5px;color:var(--navy-deep);" placeholder="Nama Seri">' +
+                                (isAnchor ? '<span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase shrink-0" style="background:#FCF6E8;color:#85652B;border:1px solid #DFC487;">Anchor</span>' : '') +
+                                '<button type="button" data-action="remove" class="text-sm font-bold px-1.5 py-0.5 rounded hover:bg-red-50 cursor-pointer shrink-0" style="color:var(--grey);line-height:1;" title="Hapus tranche">&times;</button>' +
+                            '</div>' +
+                            '<div class="flex items-center gap-1.5 mb-2">' +
+                                '<input data-field="partner" value="' + escapeHtml(t.partner) + '" class="gp-input" style="padding:4px 7px;font-size:11.5px;" placeholder="Nama Partner">' +
+                                '<select data-field="role" class="gp-input shrink-0" style="width:62px;padding:4px 4px;font-size:11.5px;">' +
                                     '<option value="LP"' + (t.role === 'LP' ? ' selected' : '') + '>LP</option>' +
                                     '<option value="GP"' + (t.role === 'GP' ? ' selected' : '') + '>GP</option>' +
                                 '</select>' +
-                                '<button type="button" data-action="remove" class="text-xs font-bold px-2 py-1 rounded hover:bg-red-50" style="color:var(--grey);" title="Hapus baris">&times;</button>' +
                             '</div>' +
                             '<div class="grid grid-cols-3 gap-1.5">' +
                                 '<div><span class="block text-[9.5px] uppercase font-semibold mb-0.5" style="color:var(--grey);">Tanggal</span>' +
-                                    '<input type="date" data-field="date" value="' + escapeHtml(t.date) + '" class="gp-input" style="padding:4px 5px;font-size:11px;"></div>' +
+                                    '<input type="date" data-field="date" value="' + escapeHtml(t.date) + '" class="gp-input" style="padding:4px 4px;font-size:10.5px;"></div>' +
                                 '<div><span class="block text-[9.5px] uppercase font-semibold mb-0.5" style="color:var(--grey);">Nominal (jt)</span>' +
                                     '<input type="number" min="1" step="5" data-field="amountJt" value="' + (t.amountIdr / 1e6) + '" class="gp-input text-right" style="padding:4px 6px;font-size:11.5px;"></div>' +
-                                '<div><span class="block text-[9.5px] uppercase font-semibold mb-0.5" style="color:var(--grey);">NAV Masuk</span>' +
+                                '<div><span class="block text-[9.5px] uppercase font-semibold mb-0.5" style="color:var(--grey);">Entry NAV</span>' +
                                     '<input type="number" min="100" step="10" data-field="entryNav" value="' + t.entryNav + '" class="gp-input text-right" style="padding:4px 6px;font-size:11.5px;"></div>' +
+                            '</div>' +
+                            '<div class="text-[10.5px] mt-2 pt-1.5 flex items-center justify-between" style="border-top:1px dashed var(--rule);color:var(--mid-navy);">' +
+                                '<span data-preview-units="' + i + '">' + E.fmtId(units, 0) + ' unit</span>' +
+                                '<span data-preview-hurdle="' + i + '">Hurdle ' + E.fmtRp(hurdle, 0) + '</span>' +
                             '</div>' +
                         '</div>'
                     );
@@ -737,11 +1105,29 @@
                     if (rm) {
                         rm.addEventListener('click', function () {
                             if (state.tranches.length <= 1) return;
+                            const removedId = state.tranches[idx].id;
                             state.tranches.splice(idx, 1);
+                            if (selectedTrancheId === removedId) {
+                                selectedTrancheId = state.tranches[0].id;
+                            }
                             renderTrancheEditor();
                             renderAll();
                         });
                     }
+                });
+            }
+
+            function refreshTrancheEditorMeta() {
+                const E = window.GanetikaLedgerEngine;
+                const totalModal = state.tranches.reduce(function (a, b) { return a + (Number(b.amountIdr) || 0); }, 0);
+                document.getElementById('tranche-editor-summary').textContent =
+                    state.tranches.length + ' Tranche · Total ' + E.fmtRpJt(totalModal);
+
+                state.tranches.forEach(function (t, i) {
+                    const uEl = document.querySelector('[data-preview-units="' + i + '"]');
+                    const hEl = document.querySelector('[data-preview-hurdle="' + i + '"]');
+                    if (uEl) uEl.textContent = E.fmtId(t.entryNav > 0 ? t.amountIdr / t.entryNav : 0, 0) + ' unit';
+                    if (hEl) hEl.textContent = 'Hurdle ' + E.fmtRp(t.entryNav * (1 + state.hurdleRatePct / 100), 0);
                 });
             }
 
@@ -752,11 +1138,11 @@
                     const v = state.yearlyNavs[i];
                     return (
                         '<div>' +
-                            '<div class="flex items-center justify-between text-xs mb-1">' +
-                                '<span class="font-semibold" style="color:var(--navy);">NAV Akhir ' + yr + '</span>' +
-                                '<span id="my-lbl-' + i + '" class="font-semibold" style="color:var(--gold-text);">Rp ' + window.GanetikaLedgerEngine.fmtId(v, 0) + '</span>' +
+                            '<div class="flex items-center justify-between text-xs mb-1.5">' +
+                                '<span class="font-semibold" style="color:var(--navy);">Gross NAV ' + yr + '</span>' +
+                                '<span id="my-lbl-' + i + '" class="font-bold" style="color:var(--gold-text);">Rp ' + window.GanetikaLedgerEngine.fmtId(v, 0) + '</span>' +
                             '</div>' +
-                            '<input type="range" min="800" max="2200" step="10" value="' + v + '" data-my-idx="' + i + '" class="gp-slider">' +
+                            '<input type="range" min="600" max="2400" step="10" value="' + Math.min(2400, Math.max(600, v)) + '" data-my-idx="' + i + '" class="gp-slider">' +
                         '</div>'
                     );
                 }).join('');
@@ -785,45 +1171,103 @@
                 if (res.empty) return;
 
                 const t = res.totals;
+                lastAnchorNetNav = res.anchor.netNav;
 
-                // 1. KPI Bridge
+                // Ensure selectedTrancheId exists
+                if (!res.tranches.some(function (tr) { return tr.id === selectedTrancheId; })) {
+                    selectedTrancheId = res.tranches[0].id;
+                }
+
+                // Update sidebar metadata & quick pills
+                updateQuickNavChips();
+                refreshTrancheEditorMeta();
+
+                const taxPill = document.getElementById('tax-summary-pill');
+                taxPill.textContent = t.taxAccrual > 0 ? E.fmtRpJt(t.taxAccrual) : 'Rp 0';
+                taxPill.style.background = t.taxAccrual > 0 ? 'var(--gold-soft)' : '#FFFFFF';
+                taxPill.style.color = t.taxAccrual > 0 ? 'var(--gold-text)' : 'var(--mid-navy)';
+
+                const vsAnchorPct = res.anchor.entryNav > 0
+                    ? ((res.params.closingGrossNav - res.anchor.entryNav) / res.anchor.entryNav) * 100
+                    : 0;
+                const anchorBadge = document.getElementById('nav-vs-anchor-badge');
+                anchorBadge.textContent = E.fmtPct(vsAnchorPct, 1, true);
+                if (vsAnchorPct > 0.05) {
+                    anchorBadge.style.background = '#E6F4EC';
+                    anchorBadge.style.color = '#1E6B3E';
+                } else if (vsAnchorPct < -0.05) {
+                    anchorBadge.style.background = '#FBEAEA';
+                    anchorBadge.style.color = '#B42318';
+                } else {
+                    anchorBadge.style.background = '#E6EBF1';
+                    anchorBadge.style.color = '#4A5F7A';
+                }
+
+                // Print tear-sheet meta
+                const nowStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+                document.getElementById('print-scenario-meta').textContent =
+                    'Skenario: ' + state.presetLabel +
+                    ' · Gross NAV ' + E.fmtRp(res.params.closingGrossNav, 0) +
+                    ' · Effective NAV ' + E.fmtRp(res.params.effectiveNavPerUnit, 2) +
+                    ' · Tax Accrual ' + E.fmtRp(t.taxAccrual, 0) +
+                    ' · Anchor Nett NAV ' + E.fmtRp(res.anchor.netNav, 2);
+                document.getElementById('print-date-meta').textContent = 'Dicetak ' + nowStr + '\nData ilustratif untuk diskusi partner';
+
+                // 1. KPI Bridge (Dynamic colors!)
                 document.getElementById('bridge-headline').textContent =
-                    'gross ' + E.fmtPct(t.lpGrossReturnPct, 1, true) + ' menjadi nett ' + E.fmtPct(t.lpNetReturnPct, 1, true);
+                    'gross ' + E.fmtPct(t.lpGrossReturnPct, 1, true) + ' \u2192 nett ' + E.fmtPct(t.lpNetReturnPct, 1, true);
                 document.getElementById('effective-nav-pill').textContent =
                     t.taxAccrual > 0
-                        ? 'NAV efektif (setelah akrual pajak ' + E.fmtRpJt(t.taxAccrual) + '): ' + E.fmtRp(res.params.effectiveNavPerUnit, 2)
-                        : 'NAV Gross: ' + E.fmtRp(res.params.closingGrossNav, 2) + ' (tanpa akrual pajak)';
+                        ? 'Effective NAV (setelah Tax Accrual ' + E.fmtRpJt(t.taxAccrual) + '): ' + E.fmtRp(res.params.effectiveNavPerUnit, 2)
+                        : 'Gross NAV: ' + E.fmtRp(res.params.closingGrossNav, 2) + ' (tanpa Tax Accrual)';
+
+                const lpUnitsCount = res.tranches
+                    .filter(function (x) { return x.role === 'LP'; })
+                    .reduce(function (a, b) { return a + b.units; }, 0);
 
                 document.getElementById('kpi-contributed').textContent = E.fmtRpJt(t.lpContributed);
-                document.getElementById('kpi-contributed-sub').textContent =
-                    E.fmtId(res.tranches.filter(function (x) { return x.role === 'LP'; }).reduce(function (a, b) { return a + b.units; }, 0), 2) + ' unit LP';
-                document.getElementById('kpi-gross').textContent = E.fmtRpJt(t.lpGrossValue);
-                document.getElementById('kpi-gross-sub').textContent = 'return gross ' + E.fmtPct(t.lpGrossReturnPct, 1, true);
-                document.getElementById('kpi-fee').textContent = (t.lpFeeTotal > 0 ? E.MINUS_SIGN : '') + E.fmtRpJt(t.lpFeeTotal);
-                document.getElementById('kpi-fee-sub').textContent = E.fmtPct(t.lpFeePctOfGross, 2) + ' dari nilai gross LP';
-                document.getElementById('kpi-net').textContent = E.fmtRpJt(t.lpNetValue);
-                document.getElementById('kpi-net-sub').textContent = 'return nett ' + E.fmtPct(t.lpNetReturnPct, 1, true);
+                document.getElementById('kpi-contributed-exact').textContent = E.fmtRp(t.lpContributed, 0);
+                document.getElementById('kpi-contributed-sub').textContent = E.fmtId(lpUnitsCount, 2) + ' unit LP';
 
-                // Split Bar SVG
+                document.getElementById('kpi-gross').textContent = E.fmtRpJt(t.lpGrossValue);
+                document.getElementById('kpi-gross-exact').textContent = E.fmtRp(t.lpGrossValue, 0);
+                document.getElementById('kpi-gross-sub').textContent = 'Return gross ' + E.fmtPct(t.lpGrossReturnPct, 1, true);
+
+                document.getElementById('kpi-fee').textContent = (t.lpFeeTotal > 0 ? E.MINUS_SIGN : '') + E.fmtRpJt(t.lpFeeTotal);
+                document.getElementById('kpi-fee-exact').textContent = (t.lpFeeTotal > 0 ? E.MINUS_SIGN : '') + E.fmtRp(t.lpFeeTotal, 0);
+                document.getElementById('kpi-fee-sub').textContent = E.fmtPct(t.lpFeePctOfGross, 2) + ' dari nilai gross LP';
+
+                const netColor = t.lpNetReturnPct > 0.05
+                    ? 'var(--signal-green-light)'
+                    : (t.lpNetReturnPct < -0.05 ? 'var(--signal-red-light)' : 'var(--mist)');
+                const netValEl = document.getElementById('kpi-net');
+                const netSubEl = document.getElementById('kpi-net-sub');
+                netValEl.textContent = E.fmtRpJt(t.lpNetValue);
+                netValEl.style.color = netColor;
+                document.getElementById('kpi-net-exact').textContent = E.fmtRp(t.lpNetValue, 0);
+                netSubEl.textContent = 'Return nett ' + E.fmtPct(t.lpNetReturnPct, 1, true);
+                netSubEl.style.color = netColor;
+
+                // 3-Segment Split Bar + Fee Bar Chart
                 renderSplitBar(res);
-                // Fee/Unit Bar Chart SVG
                 renderFeeBars(res);
 
-                // 2. Per-Tranche Table
+                // 2. Per-Tranche Table + Formula Inspector
                 document.getElementById('table-sub-note').textContent =
-                    'NAV efektif = ' + E.fmtRp(res.params.effectiveNavPerUnit, 2) + '/unit  ·  Hurdle ' + E.fmtId(res.params.hurdleRatePct, 1) + '% flat  ·  Fee ' + E.fmtId(res.params.feeRatePct, 0) + '%';
+                    'Effective NAV = ' + E.fmtRp(res.params.effectiveNavPerUnit, 2) + '/unit  ·  Hurdle ' + E.fmtId(res.params.hurdleRatePct, 1) + '% flat  ·  Performance Fee ' + E.fmtId(res.params.feeRatePct, 0) + '%';
 
                 const tbody = document.getElementById('tranche-table-body');
                 let rowsHtml = res.tranches.map(function (tr) {
-                    const cls = tr.role === 'GP' ? 'row-gp' : (!tr.clearedHurdle ? 'row-muted' : '');
+                    const baseCls = tr.role === 'GP' ? 'row-gp' : (!tr.clearedHurdle ? 'row-muted' : '');
+                    const selCls = tr.id === selectedTrancheId ? ' selected' : '';
                     const roleBadge = tr.role === 'GP'
-                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:#F3E4BF;color:#8F6620;">GP</span>'
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:#F3E4BF;color:#85652B;">GP</span>'
                         : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background:#E6EBF1;color:#10263E;">LP</span>';
                     const feeUnitCell = tr.clearedHurdle
                         ? E.fmtRp(tr.feePerUnit, 2)
-                        : '<span class="italic" style="color:var(--mid-navy);">nol</span>';
+                        : '<span class="italic" style="color:var(--mid-navy);">Rp 0</span>';
                     return (
-                        '<tr class="' + cls + '">' +
+                        '<tr class="tranche-row ' + baseCls + selCls + '" data-tranche-id="' + escapeHtml(tr.id) + '" tabindex="0" role="button" aria-label="Bedah formula ' + escapeHtml(tr.label) + ' ' + escapeHtml(tr.partner) + '">' +
                             '<td><div class="font-semibold" style="color:var(--navy);">' + escapeHtml(tr.label) + '</div><div class="text-[11px]" style="color:var(--grey);">' + escapeHtml(tr.partner) + ' · ' + escapeHtml(tr.date) + '</div></td>' +
                             '<td style="text-align:center;">' + roleBadge + '</td>' +
                             '<td style="text-align:right;">' + E.fmtId(tr.units, 2) + '</td>' +
@@ -839,7 +1283,7 @@
 
                 rowsHtml +=
                     '<tr class="row-total">' +
-                        '<td>Total (' + res.tranches.length + ' seri)</td>' +
+                        '<td>Total (' + res.tranches.length + ' tranche)</td>' +
                         '<td></td>' +
                         '<td style="text-align:right;">' + E.fmtId(t.preUnits, 2) + '</td>' +
                         '<td></td><td></td>' +
@@ -850,7 +1294,25 @@
                     '</tr>';
                 tbody.innerHTML = rowsHtml;
 
-                // 3. Full Roll-Up Table + 4 Control Checks
+                tbody.querySelectorAll('.tranche-row').forEach(function (row) {
+                    function selectRow() {
+                        selectedTrancheId = row.getAttribute('data-tranche-id');
+                        renderFormulaInspector(res);
+                        tbody.querySelectorAll('.tranche-row').forEach(function (r) {
+                            r.classList.toggle('selected', r.getAttribute('data-tranche-id') === selectedTrancheId);
+                        });
+                    }
+                    row.addEventListener('click', selectRow);
+                    row.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            selectRow();
+                        }
+                    });
+                });
+                renderFormulaInspector(res);
+
+                // 3. Full Roll-Up Table + Collapsible 4-Check Reconciliation
                 document.getElementById('rollup-anchor-nav').textContent = E.fmtRp(res.anchor.netNav, 2);
                 document.getElementById('rollup-next-hurdle').textContent =
                     'HWM 2027: ' + E.fmtRp(res.anchor.nextHwm, 2) + '  ·  Hurdle 2027: ' + E.fmtRp(res.anchor.nextHurdle, 2);
@@ -872,7 +1334,7 @@
                 }).join('');
                 rHtml +=
                     '<tr class="row-total-cream">' +
-                        '<td>Total / Fund</td><td></td>' +
+                        '<td>Total Partnership</td><td></td>' +
                         '<td style="text-align:right;">' + E.fmtRp(t.netValuePostFee, 0) + '</td>' +
                         '<td style="text-align:right;">' + E.fmtRp(t.feePoolTotal, 0) + '</td>' +
                         '<td style="text-align:right;">' + E.fmtRp(t.postRollUpTotal, 0) + '</td>' +
@@ -881,12 +1343,28 @@
                     '</tr>';
                 rb.innerHTML = rHtml;
 
+                const passedCount = res.checks.filter(function (c) { return c.pass; }).length;
+                const allOk = res.allChecksPassed;
+                const reconSum = document.getElementById('recon-summary');
+                reconSum.innerHTML =
+                    '<span class="flex items-center gap-2">' +
+                        '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:' + (allOk ? '#E6F4EC' : '#FBEAEA') + ';color:' + (allOk ? '#1E6B3E' : '#B42318') + ';">' + (allOk ? 'VERIFIED' : 'CHECK') + '</span>' +
+                        '<span style="color:var(--navy);">Rekonsiliasi Akuntansi: ' + passedCount + '/' + res.checks.length + ' Terverifikasi' + (allOk ? ' · Selisih Rp 0' : '') + '</span>' +
+                    '</span>' +
+                    '<span class="flex items-center gap-1.5 text-[11px] font-semibold" style="color:var(--mid-navy);">' +
+                        '<span>Lihat Detail</span><span class="gp-chevron text-[10px]">&#9662;</span>' +
+                    '</span>';
+
                 document.getElementById('checks-grid').innerHTML = res.checks.map(function (c) {
                     const bg = c.pass ? '#E6F4EC' : '#FBEAEA';
-                    const fg = c.pass ? '#1E6B3E' : '#A61C1C';
+                    const fg = c.pass ? '#1E6B3E' : '#B42318';
+                    const diffTxt = c.unit === '%' ? E.fmtPct(Math.abs(c.diff), 2) : E.fmtRp(Math.abs(c.diff), 0);
                     return (
                         '<div class="rounded-md px-3 py-2.5 flex items-start justify-between gap-2" style="background:' + bg + ';border:1px solid ' + (c.pass ? '#C3E4D0' : '#F2C4C4') + ';">' +
-                            '<span class="text-[11px] leading-snug font-medium" style="color:var(--navy);">' + escapeHtml(c.label) + '</span>' +
+                            '<div>' +
+                                '<div class="text-[11.5px] leading-snug font-semibold" style="color:var(--navy);">' + escapeHtml(c.label) + '</div>' +
+                                '<div class="text-[10.5px] mt-0.5" style="color:var(--mid-navy);">Selisih: ' + diffTxt + '</div>' +
+                            '</div>' +
                             '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0" style="background:' + fg + ';color:#fff;">' + (c.pass ? 'PASS' : 'CHECK') + '</span>' +
                         '</div>'
                     );
@@ -904,31 +1382,121 @@
                     yearlyNavs: state.yearlyNavs,
                 });
                 document.getElementById('my-start-note').textContent =
-                    'Mulai 1 Jan 2027: NAV ' + E.fmtRp(myRes.startNav, 2) + ' · HWM ' + E.fmtRp(myRes.startHwm, 2) + ' · Hurdle ' + E.fmtRp(myRes.startHurdle, 2);
+                    'Posisi awal 1 Jan 2027: Anchor Nett NAV ' + E.fmtRp(myRes.startNav, 2) + ' · HWM ' + E.fmtRp(myRes.startHwm, 2) + ' · Hurdle ' + E.fmtRp(myRes.startHurdle, 2);
                 renderMultiYearChart(myRes);
                 renderMultiYearCards(myRes);
             }
 
+            function renderFormulaInspector(res) {
+                const E = window.GanetikaLedgerEngine;
+                const el = document.getElementById('tranche-formula-inspector');
+                const tr = res.tranches.find(function (x) { return x.id === selectedTrancheId; }) || res.tranches[0];
+                if (!tr) { el.innerHTML = ''; return; }
+
+                const effNav = res.params.effectiveNavPerUnit;
+                const hRate = res.params.hurdleRatePct;
+                const fRate = res.params.feeRatePct;
+                const retColor = tr.netReturnPct > 0.05 ? 'var(--signal-green)' : (tr.netReturnPct < -0.05 ? 'var(--signal-red)' : 'var(--mid-navy)');
+
+                const step3Html = tr.clearedHurdle
+                    ? '<div class="text-[11.5px] leading-snug" style="color:var(--navy);">' +
+                        'Excess: <strong>' + E.fmtRp(tr.excessPerUnit, 2) + '</strong>/unit<br>' +
+                        E.fmtId(fRate, 0) + '% &times; ' + E.fmtRp(tr.excessPerUnit, 2) + ' = <strong style="color:var(--gold-text);">' + E.fmtRp(tr.feePerUnit, 2) + '</strong>/unit' +
+                      '</div>'
+                    : '<div class="text-[11.5px] leading-snug" style="color:var(--signal-green);">' +
+                        'Effective NAV (' + E.fmtRp(effNav, 2) + ') di bawah Hurdle.<br><strong>Performance Fee Rp 0</strong> (terlindungi).' +
+                      '</div>';
+
+                const gpNote = tr.role === 'GP'
+                    ? '<div class="mt-3 pt-2.5 text-[11px] leading-relaxed" style="border-top:1px dashed var(--rule);color:var(--mid-navy);">' +
+                        '<strong>Catatan GP Co-Investment:</strong> Sebagai bagian dari <em>uniform unit class</em>, modal GP dihitung dengan formula yang sama persis, lalu seluruh <em>fee pool</em> dikreditkan kembali ke akun GP saat <em>Full Roll-Up</em>.' +
+                      '</div>'
+                    : '';
+
+                el.innerHTML =
+                    '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+                        '<div class="flex items-center gap-2">' +
+                            '<span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded" style="background:var(--gold-soft);color:var(--gold-text);border:1px solid #DFC487;">Bedah Formula</span>' +
+                            '<span class="text-sm font-bold" style="color:var(--navy-deep);">' + escapeHtml(tr.label) + ' · ' + escapeHtml(tr.partner) + ' (' + tr.role + ')</span>' +
+                        '</div>' +
+                        '<span class="text-[11px]" style="color:var(--grey);">Masuk ' + escapeHtml(tr.date) + ' pada Entry NAV ' + E.fmtRp(tr.entryNav, 2) + '</span>' +
+                    '</div>' +
+                    '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">' +
+                        '<div class="rounded-md p-2.5" style="background:var(--cream);border:1px solid #EAE5DB;">' +
+                            '<div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:var(--gold-text);">1. Unit Dimiliki</div>' +
+                            '<div class="text-[11.5px] leading-snug" style="color:var(--navy);">' + E.fmtRpJt(tr.amountIdr) + ' &divide; ' + E.fmtRp(tr.entryNav, 0) + '<br><strong>' + E.fmtId(tr.units, 2) + ' unit</strong></div>' +
+                        '</div>' +
+                        '<div class="rounded-md p-2.5" style="background:var(--cream);border:1px solid #EAE5DB;">' +
+                            '<div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:var(--gold-text);">2. Batas Hurdle (' + E.fmtId(hRate, 1) + '%)</div>' +
+                            '<div class="text-[11.5px] leading-snug" style="color:var(--navy);">' + E.fmtRp(tr.hwmNav, 2) + ' &times; ' + E.fmtId(1 + hRate / 100, 3) + '<br><strong>' + E.fmtRp(tr.hurdleNav, 2) + '</strong>/unit</div>' +
+                        '</div>' +
+                        '<div class="rounded-md p-2.5" style="background:var(--cream);border:1px solid #EAE5DB;">' +
+                            '<div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:var(--gold-text);">3. Excess &amp; Fee (' + E.fmtId(fRate, 0) + '%)</div>' +
+                            step3Html +
+                        '</div>' +
+                        '<div class="rounded-md p-2.5" style="background:var(--cream);border:1px solid #EAE5DB;">' +
+                            '<div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:var(--gold-text);">4. Nilai Nett Akhir</div>' +
+                            '<div class="text-[11.5px] leading-snug" style="color:var(--navy);">' + E.fmtRp(tr.grossValue, 0) + ' &minus; ' + E.fmtRp(tr.feeDeducted, 0) + '<br><strong>' + E.fmtRp(tr.netValue, 0) + '</strong> (<span style="color:' + retColor + ';font-weight:700;">' + E.fmtPct(tr.netReturnPct, 1, true) + '</span>)</div>' +
+                        '</div>' +
+                    '</div>' +
+                    gpNote;
+            }
+
             function renderSplitBar(res) {
                 const E = window.GanetikaLedgerEngine;
-                const lpPct = res.totals.lpSharePct;
-                const gpPct = res.totals.gpSharePct;
+                const t = res.totals;
+                const lpPct = t.lpSharePct;
+                const gpCapPct = t.gpCapitalSharePct;
+                const gpFeePct = t.gpFeeSharePct;
+
                 const W = 420;
                 const lpW = Math.max(0, Math.min(W, W * (lpPct / 100)));
-                const gpW = W - lpW;
+                const gpCapW = Math.max(0, Math.min(W - lpW, W * (gpCapPct / 100)));
+                const gpFeeW = Math.max(0, W - lpW - gpCapW);
+
+                let rects = '<rect x="0" y="10" width="' + lpW.toFixed(1) + '" height="42" fill="#EDE6D6" rx="2"/>';
+                if (gpCapW > 0.5) {
+                    rects += '<rect x="' + lpW.toFixed(1) + '" y="10" width="' + gpCapW.toFixed(1) + '" height="42" fill="#5E7A9B"/>';
+                }
+                if (gpFeeW > 0.5) {
+                    rects += '<rect x="' + (lpW + gpCapW).toFixed(1) + '" y="10" width="' + gpFeeW.toFixed(1) + '" height="42" fill="#C4984F" rx="2"/>';
+                }
+                if (lpW > 88) {
+                    rects += '<text x="12" y="36" fill="#0E233D" font-size="14" font-weight="700">' + E.fmtPct(lpPct, 1) + '</text>';
+                }
+                if (gpCapW > 56) {
+                    rects += '<text x="' + (lpW + gpCapW / 2).toFixed(1) + '" y="35" text-anchor="middle" fill="#FAF8F5" font-size="11.5" font-weight="700">' + E.fmtPct(gpCapPct, 1) + '</text>';
+                }
+                if (gpFeeW > 46) {
+                    rects += '<text x="' + (lpW + gpCapW + gpFeeW / 2).toFixed(1) + '" y="35" text-anchor="middle" fill="#0E233D" font-size="11" font-weight="700">' + E.fmtPct(gpFeePct, 1) + '</text>';
+                }
+
                 document.getElementById('chart-split-bar').innerHTML =
-                    '<svg viewBox="0 0 ' + W + ' 82" class="w-full h-auto" style="font-variant-numeric:lining-nums tabular-nums;">' +
-                        '<text x="0" y="16" fill="#D5DDE8" font-size="12" font-weight="600">Milik LP · ' + E.fmtPct(lpPct, 2) + '</text>' +
-                        '<text x="' + W + '" y="16" text-anchor="end" fill="#E0B96A" font-size="12" font-weight="700">GP · ' + E.fmtPct(gpPct, 2) + '</text>' +
-                        '<rect x="0" y="26" width="' + lpW.toFixed(1) + '" height="44" fill="#EDE6D6" rx="2"/>' +
-                        (gpW > 0.5 ? '<rect x="' + lpW.toFixed(1) + '" y="26" width="' + gpW.toFixed(1) + '" height="44" fill="#C4984F" rx="2"/>' : '') +
-                        (lpW > 120 ? '<text x="14" y="54" fill="#0E233D" font-size="16" font-weight="700">' + E.fmtPct(lpPct, 2) + '</text>' : '') +
-                    '</svg>';
+                    '<svg viewBox="0 0 ' + W + ' 58" class="w-full h-auto" style="font-variant-numeric:lining-nums tabular-nums;">' + rects + '</svg>';
+
+                const items = [
+                    { color: '#EDE6D6', label: 'Ekuitas LP (Nett)', val: t.lpNetValue, pct: lpPct },
+                ];
+                if (t.gpGrossValue > 0.5) {
+                    items.push({ color: '#5E7A9B', label: 'Co-Investment GP', val: t.gpGrossValue, pct: gpCapPct });
+                }
+                items.push({ color: '#C4984F', label: 'Performance Fee GP', val: t.lpFeeTotal, pct: gpFeePct });
+
+                document.getElementById('split-bar-legend').innerHTML = items.map(function (it) {
+                    return (
+                        '<div class="flex items-center justify-between gap-2">' +
+                            '<span class="inline-flex items-center gap-2" style="color:var(--mist);">' +
+                                '<span style="width:10px;height:10px;border-radius:2px;background:' + it.color + ';display:inline-block;flex-shrink:0;"></span>' +
+                                '<span>' + escapeHtml(it.label) + '</span>' +
+                            '</span>' +
+                            '<span class="font-semibold" style="color:var(--cream);">' + E.fmtRpJt(it.val) + ' <span style="color:var(--pale);font-weight:500;">(' + E.fmtPct(it.pct, 2) + ')</span></span>' +
+                        '</div>'
+                    );
+                }).join('');
             }
 
             function renderFeeBars(res) {
                 const E = window.GanetikaLedgerEngine;
-                // Deduplicate by series label + HWM for cleaner chart
                 const seen = new Map();
                 res.tranches.forEach(function (tr) {
                     const k = tr.label + '|' + Math.round(tr.hwmNav);
@@ -937,7 +1505,7 @@
                 const bars = Array.from(seen.values()).slice(0, 6);
                 const maxVal = Math.max(50, Math.max.apply(null, bars.map(function (b) { return b.feePerUnit; })) * 1.28);
 
-                const W = 420, H = 152, lx = 36, rx = 412, ty = 22, by = 112;
+                const W = 420, H = 154, lx = 26, rx = 412, ty = 24, by = 112;
                 const slot = (rx - lx) / bars.length;
                 const bw = Math.min(54, slot * 0.56);
 
@@ -951,10 +1519,10 @@
                     } else {
                         inner += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + (by - 2) + '" width="' + bw.toFixed(1) + '" height="2" fill="#8A9BB0"/>';
                     }
-                    inner += '<text x="' + cx.toFixed(1) + '" y="' + (top - 6).toFixed(1) + '" text-anchor="middle" fill="' + (b.feePerUnit > 0 ? '#FAF8F5' : '#B6C2D2') + '" font-size="11" font-weight="700">' + E.fmtId(b.feePerUnit, 1) + '</text>';
+                    inner += '<text x="' + cx.toFixed(1) + '" y="' + (top - 6).toFixed(1) + '" text-anchor="middle" fill="' + (b.feePerUnit > 0 ? '#FAF8F5' : '#B6C2D2') + '" font-size="11" font-weight="700">' + (b.feePerUnit > 0 ? E.fmtId(b.feePerUnit, 1) : 'Rp 0') + '</text>';
                     const shortLbl = b.label.replace('Seri ', '');
                     inner += '<text x="' + cx.toFixed(1) + '" y="' + (by + 16) + '" text-anchor="middle" fill="#D5DDE8" font-size="10.5" font-weight="600">' + escapeHtml(shortLbl) + '</text>';
-                    inner += '<text x="' + cx.toFixed(1) + '" y="' + (by + 30) + '" text-anchor="middle" fill="#E0B96A" font-size="9.5">' + E.fmtId(b.hwmNav, 0) + '</text>';
+                    inner += '<text x="' + cx.toFixed(1) + '" y="' + (by + 30) + '" text-anchor="middle" fill="#E0B96A" font-size="9.2">HWM ' + E.fmtId(b.hwmNav, 0) + '</text>';
                 });
                 document.getElementById('chart-fee-bars').innerHTML =
                     '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-auto" style="font-variant-numeric:lining-nums tabular-nums;">' + inner + '</svg>';
@@ -962,16 +1530,19 @@
 
             function renderMultiYearChart(myRes) {
                 const E = window.GanetikaLedgerEngine;
-                const pts = [{ label: '1 Jan ' + myRes.years[0].year, nav: myRes.startNav, hurdle: myRes.startHurdle }];
+                const pts = [{ label: '1 Jan ' + myRes.years[0].year, nav: myRes.startNav, hurdle: myRes.startHurdle, crystallized: false, isStart: true }];
                 myRes.years.forEach(function (y) {
-                    pts.push({ label: 'Des ' + y.year, nav: y.closingNetNav, hurdle: y.activeHurdle, crystallized: y.crystallized });
+                    pts.push({ label: 'Des ' + y.year, nav: y.closingNetNav, hurdle: y.activeHurdle, nextHurdle: y.nextHurdle, crystallized: y.crystallized, isStart: false });
                 });
 
                 const allVals = [];
-                pts.forEach(function (p) { allVals.push(p.nav, p.hurdle); });
+                pts.forEach(function (p) {
+                    allVals.push(p.nav, p.hurdle);
+                    if (p.nextHurdle != null) allVals.push(p.nextHurdle);
+                });
                 const minV = Math.floor((Math.min.apply(null, allVals) - 80) / 50) * 50;
                 const maxV = Math.ceil((Math.max.apply(null, allVals) + 80) / 50) * 50;
-                const W = 500, H = 250, lx = 54, rx = 402, ty = 26, by = 208;
+                const W = 520, H = 250, lx = 54, rx = 408, ty = 24, by = 208;
                 const xp = function (i) { return lx + 16 + (rx - lx - 32) * (i / (pts.length - 1)); };
                 const yp = function (v) { return by - (by - ty) * ((v - minV) / Math.max(1, maxV - minV)); };
 
@@ -979,19 +1550,23 @@
                 for (let g = 0; g <= 4; g++) {
                     const gv = minV + ((maxV - minV) * g) / 4;
                     const gy = yp(gv);
-                    svg += '<line x1="' + lx + '" y1="' + gy.toFixed(1) + '" x2="' + rx + '" y2="' + gy.toFixed(1) + '" stroke="#ECE9E4" stroke-width="1"/>';
-                    svg += '<text x="' + (lx - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#71717A" font-size="11">' + E.fmtId(gv, 0) + '</text>';
+                    svg += '<line x1="' + lx + '" y1="' + gy.toFixed(1) + '" x2="' + rx + '" y2="' + gy.toFixed(1) + '" stroke="#E8E3DA" stroke-width="1"/>';
+                    svg += '<text x="' + (lx - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" fill="#5B6270" font-size="11">' + E.fmtId(gv, 0) + '</text>';
                 }
                 svg += '<line x1="' + lx + '" y1="' + by + '" x2="' + rx + '" y2="' + by + '" stroke="#10263E" stroke-width="1.3"/>';
 
-                // Active hurdle step path (dashed navy)
+                // True step-function Active Hurdle path (flat across each year, steps up at Jan 1 only after crystallization)
                 let hPath = 'M ' + xp(0).toFixed(1) + ' ' + yp(pts[0].hurdle).toFixed(1);
                 for (let i = 1; i < pts.length; i++) {
-                    hPath += ' L ' + xp(i).toFixed(1) + ' ' + yp(pts[i].hurdle).toFixed(1);
+                    const prevH = yp(pts[i].hurdle);
+                    hPath += ' L ' + xp(i).toFixed(1) + ' ' + prevH.toFixed(1);
+                    if (i < pts.length - 1 && pts[i].nextHurdle != null && Math.abs(pts[i].nextHurdle - pts[i].hurdle) > 0.01) {
+                        hPath += ' L ' + xp(i).toFixed(1) + ' ' + yp(pts[i].nextHurdle).toFixed(1);
+                    }
                 }
-                svg += '<path d="' + hPath + '" fill="none" stroke="#10263E" stroke-width="1.8" stroke-dasharray="6 5"/>';
+                svg += '<path d="' + hPath + '" fill="none" stroke="#10263E" stroke-width="1.9" stroke-dasharray="6 4"/>';
 
-                // Net NAV curve (solid gold)
+                // Nett NAV curve (solid gold)
                 let nPath = 'M ' + xp(0).toFixed(1) + ' ' + yp(pts[0].nav).toFixed(1);
                 for (let i = 1; i < pts.length; i++) {
                     nPath += ' L ' + xp(i).toFixed(1) + ' ' + yp(pts[i].nav).toFixed(1);
@@ -1000,16 +1575,31 @@
 
                 pts.forEach(function (p, i) {
                     const cx = xp(i), cy = yp(p.nav);
-                    svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5" fill="' + (p.crystallized ? '#8F6620' : '#C4984F') + '" stroke="#FFFFFF" stroke-width="1.8"/>';
-                    const dy = p.nav >= p.hurdle ? -11 : 18;
+                    const dotFill = p.crystallized ? '#85652B' : '#FAF8F5';
+                    const dotStroke = p.crystallized ? '#FAF8F5' : '#C4984F';
+                    svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5.5" fill="' + dotFill + '" stroke="' + dotStroke + '" stroke-width="2.2"/>';
+                    const dy = p.nav >= p.hurdle ? -12 : 19;
                     svg += '<text x="' + cx.toFixed(1) + '" y="' + (cy + dy).toFixed(1) + '" text-anchor="middle" fill="#10263E" font-size="11.5" font-weight="700">' + E.fmtId(p.nav, 0) + '</text>';
                     svg += '<text x="' + cx.toFixed(1) + '" y="' + (by + 20) + '" text-anchor="middle" fill="#4A5F7A" font-size="11">' + p.label + '</text>';
                 });
 
-                // Direct end-of-line labels
+                // Anti-overlap right-hand end labels
                 const last = pts[pts.length - 1];
-                svg += '<text x="' + (rx + 10) + '" y="' + (yp(last.nav) + 4).toFixed(1) + '" fill="#8F6620" font-size="11.5" font-weight="700">NAV nett</text>';
-                svg += '<text x="' + (rx + 10) + '" y="' + (yp(last.hurdle) + 4).toFixed(1) + '" fill="#10263E" font-size="11" font-weight="700">Hurdle aktif</text>';
+                let navLblY = yp(last.nav) + 4;
+                let hurdleLblY = yp(last.hurdle) + 4;
+                const minGap = 18;
+                if (Math.abs(navLblY - hurdleLblY) < minGap) {
+                    const mid = (navLblY + hurdleLblY) / 2;
+                    if (navLblY <= hurdleLblY) {
+                        navLblY = mid - minGap / 2;
+                        hurdleLblY = mid + minGap / 2;
+                    } else {
+                        hurdleLblY = mid - minGap / 2;
+                        navLblY = mid + minGap / 2;
+                    }
+                }
+                svg += '<text x="' + (rx + 10) + '" y="' + navLblY.toFixed(1) + '" fill="#85652B" font-size="11.5" font-weight="700">Nett NAV</text>';
+                svg += '<text x="' + (rx + 10) + '" y="' + hurdleLblY.toFixed(1) + '" fill="#10263E" font-size="11" font-weight="700">Active Hurdle</text>';
 
                 document.getElementById('chart-multiyear').innerHTML =
                     '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-auto" style="font-variant-numeric:lining-nums tabular-nums;">' + svg + '</svg>';
@@ -1018,23 +1608,24 @@
             function renderMultiYearCards(myRes) {
                 const E = window.GanetikaLedgerEngine;
                 document.getElementById('my-cards-list').innerHTML = myRes.years.map(function (y) {
-                    const chgColor = y.navChangePct < -0.05 ? '#C00000' : (y.navChangePct > 0.05 ? '#2E7D4F' : '#4A5F7A');
+                    const chgColor = y.navChangePct < -0.05 ? 'var(--signal-red)' : (y.navChangePct > 0.05 ? 'var(--signal-green)' : 'var(--mid-navy)');
                     const statusBadge = y.crystallized
-                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold" style="background:#F3E4BF;color:#8F6620;">HWM Naik</span>'
-                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold" style="background:#E6EBF1;color:#4A5F7A;">HWM Tetap</span>';
+                        ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap" style="background:#F3E4BF;color:#85652B;">HWM Naik · Fee Terkristalisasi</span>'
+                        : '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap" style="background:#E6EBF1;color:#4A5F7A;">HWM Tetap · Fee Rp 0</span>';
                     return (
-                        '<div class="rounded-md p-3.5" style="background: var(--panel);">' +
-                            '<div class="flex items-center justify-between gap-2 mb-1">' +
-                                '<span class="text-sm font-bold" style="color:var(--navy);">' + y.year + ' &middot; NAV ' + E.fmtRp(y.closingGrossNav, 0) + '</span>' +
+                        '<div class="rounded-lg p-3.5" style="background: var(--panel); border: 1px solid #E5E0D6;">' +
+                            '<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">' +
+                                '<span class="text-sm font-bold" style="color:var(--navy);">' + y.year + ' &middot; Gross NAV ' + E.fmtRp(y.closingGrossNav, 0) + '</span>' +
                                 statusBadge +
                             '</div>' +
                             '<div class="text-xs leading-relaxed" style="color:var(--mid-navy);">' +
-                                'Hurdle: <strong>' + E.fmtRp(y.activeHurdle, 2) + '</strong> &middot; ' +
-                                'Fee/unit: <strong>' + (y.crystallized ? E.fmtRp(y.feePerUnit, 2) : 'nol') + '</strong> &middot; ' +
-                                '<span style="color:' + chgColor + ';font-weight:700;">' + E.fmtPct(y.navChangePct, 1, true) + '</span>' +
+                                'Active Hurdle: <strong>' + E.fmtRp(y.activeHurdle, 2) + '</strong> &middot; ' +
+                                'Fee/unit: <strong>' + (y.crystallized ? E.fmtRp(y.feePerUnit, 2) : 'Rp 0') + '</strong><br>' +
+                                'Nett NAV: <strong>' + E.fmtRp(y.closingNetNav, 2) + '</strong> ' +
+                                '(<span style="color:' + chgColor + ';font-weight:700;">' + E.fmtPct(y.navChangePct, 1, true) + ' YoY</span>)' +
                             '</div>' +
-                            '<div class="text-[11px] mt-1" style="color:var(--grey);">' +
-                                'HWM berikutnya: ' + E.fmtRp(y.nextHwm, 2) + ' (hurdle ' + E.fmtRp(y.nextHurdle, 2) + ')' +
+                            '<div class="text-[11px] mt-1.5 pt-1.5" style="border-top:1px dashed var(--rule);color:var(--grey);">' +
+                                'HWM berikutnya: <strong>' + E.fmtRp(y.nextHwm, 2) + '</strong> · Hurdle: ' + E.fmtRp(y.nextHurdle, 2) +
                             '</div>' +
                         '</div>'
                     );

@@ -115,12 +115,12 @@
         return fmtId(val, decimals == null ? 1 : decimals, signed) + '%';
     }
 
-    // Built-in Fictional Presets (NO real partner capital data)
+    // Built-in Illustrative Presets (NO real partner capital data)
     const PRESETS = {
         arif_2026: {
             id: 'arif_2026',
-            label: 'Arif 2026 (1 LP, sesuai PDF)',
-            description: 'Skenario ilustratif satu LP dengan empat setoran dan tanpa modal awal GP (identik dengan deck PDF).',
+            label: 'Ilustrasi 1 LP · 4 Tranche',
+            description: 'Ilustrasi satu LP dengan empat tranche setoran bertahap sepanjang tahun (tanpa modal awal GP).',
             gpName: 'GP',
             hurdleRatePct: 5,
             feeRatePct: 25,
@@ -136,8 +136,8 @@
         },
         multi_partner_demo: {
             id: 'multi_partner_demo',
-            label: 'Multi-Partner (5 Akun Fiktif)',
-            description: 'Simulasi satu kelas unit seragam berisi modal GP dan empat LP fiktif dengan jadwal setoran berbeda.',
+            label: 'Multi-Partner · GP + 4 LP',
+            description: 'Simulasi satu uniform unit class berisi co-investment GP bersama empat LP dengan tanggal masuk berbeda.',
             gpName: 'GP (Simulasi)',
             hurdleRatePct: 5,
             feeRatePct: 25,
@@ -154,6 +154,22 @@
                 { id: 'm7', label: 'Seri 2026-B', partner: 'LP Gamma', role: 'LP', date: '2026-07-01', amountIdr: 25000000, entryNav: 1080 },
                 { id: 'm8', label: 'Seri 2026-B', partner: 'LP Delta', role: 'LP', date: '2026-07-01', amountIdr: 25000000, entryNav: 1080 },
                 { id: 'm9', label: 'Seri 2026-C', partner: 'LP Gamma', role: 'LP', date: '2026-11-01', amountIdr: 20000000, entryNav: 1120 },
+            ],
+        },
+        downside_protection: {
+            id: 'downside_protection',
+            label: 'Uji Koreksi · Proteksi HWM',
+            description: 'Skenario drawdown di bawah hurdle diikuti pemulihan bertahap, memperlihatkan performance fee Rp 0 dan proteksi Opsi A HWM.',
+            gpName: 'GP (Co-Invest)',
+            hurdleRatePct: 5,
+            feeRatePct: 25,
+            closingGrossNav: 920,
+            taxAccrualIdr: 0,
+            yearlyNavs: [1020, 1140, 1320],
+            tranches: [
+                { id: 'd1', label: 'Seri Induk', partner: 'GP (Co-Invest)', role: 'GP', date: '2026-01-01', amountIdr: 50000000, entryNav: 1000 },
+                { id: 'd2', label: 'Seri Induk', partner: 'LP Nusantara', role: 'LP', date: '2026-01-01', amountIdr: 150000000, entryNav: 1000 },
+                { id: 'd3', label: 'Seri 2026-A', partner: 'LP Nusantara', role: 'LP', date: '2026-06-01', amountIdr: 50000000, entryNav: 960 },
             ],
         },
     };
@@ -376,11 +392,13 @@
             };
         });
 
-        // Totals for LP-only bridge (clean view for Slide 7 style KPIs)
+        // Totals for LP-only bridge and GP co-investment vs fee attribution
         let lpContributedFP = ZERO;
         let lpGrossFP = ZERO;
         let lpNetFP = ZERO;
         let lpUnitsFP = ZERO;
+        let gpContributedFP = ZERO;
+        let gpGrossFP = ZERO;
         let gpNewUnitsFP = ZERO;
         partnersRaw.forEach(function (p) {
             if (p.role === 'LP') {
@@ -389,6 +407,8 @@
                 lpNetFP += p.netCapitalFP;
                 lpUnitsFP += p.newUnitsFP;
             } else {
+                gpContributedFP += p.contributedFP;
+                gpGrossFP += p.grossValueFP;
                 gpNewUnitsFP += p.newUnitsFP;
             }
         });
@@ -405,28 +425,28 @@
         const checks = [
             {
                 id: 'value_conservation',
-                label: 'Nilai post-roll-up = Total aset bersih',
+                label: 'Nilai post-roll-up = Total aset nett',
                 diff: toNum(diff1),
                 pass: absFP(diff1) <= tolRp,
                 unit: 'Rp',
             },
             {
                 id: 'uniform_units',
-                label: 'Total unit baru × Anchor Net NAV = Aset bersih',
+                label: 'Total unit baru × Anchor Nett NAV = Aset nett',
                 diff: toNum(diff2),
                 pass: absFP(diff2) <= tolRp,
                 unit: 'Rp',
             },
             {
                 id: 'gp_net_fee',
-                label: 'Fee bersih GP = Jumlah fee seluruh LP',
+                label: 'Nett fee GP = Total performance fee LP',
                 diff: toNum(diff3),
                 pass: absFP(diff3) <= tolRp,
                 unit: 'Rp',
             },
             {
                 id: 'ownership_100',
-                label: 'Total kepemilikan baru = 100,00%',
+                label: 'Total porsi kepemilikan baru = 100,00%',
                 diff: toNum(diff4),
                 pass: absFP(diff4) <= tolPct,
                 unit: '%',
@@ -438,6 +458,8 @@
         const lpFeePctOfGross = lpGrossFP > ZERO ? toNum(mulFP(divFP(totalLpFeeFP, lpGrossFP), toFP(100))) : 0;
         const lpSharePct = afterTaxAssetsFP > ZERO ? toNum(mulFP(divFP(lpNetFP, afterTaxAssetsFP), toFP(100))) : 0;
         const gpSharePct = afterTaxAssetsFP > ZERO ? toNum(mulFP(divFP(afterTaxAssetsFP - lpNetFP, afterTaxAssetsFP), toFP(100))) : 0;
+        const gpCapitalSharePct = afterTaxAssetsFP > ZERO ? toNum(mulFP(divFP(gpGrossFP, afterTaxAssetsFP), toFP(100))) : 0;
+        const gpFeeSharePct = afterTaxAssetsFP > ZERO ? toNum(mulFP(divFP(totalLpFeeFP, afterTaxAssetsFP), toFP(100))) : 0;
 
         return {
             empty: false,
@@ -465,11 +487,15 @@
                 lpContributed: toNum(lpContributedFP),
                 lpGrossValue: toNum(lpGrossFP),
                 lpNetValue: toNum(lpNetFP),
+                gpContributed: toNum(gpContributedFP),
+                gpGrossValue: toNum(gpGrossFP),
                 lpGrossReturnPct: lpGrossRetPct,
                 lpNetReturnPct: lpNetRetPct,
                 lpFeePctOfGross: lpFeePctOfGross,
                 lpSharePct: lpSharePct,
                 gpSharePct: gpSharePct,
+                gpCapitalSharePct: gpCapitalSharePct,
+                gpFeeSharePct: gpFeeSharePct,
                 lpNewUnits: toNum(lpUnitsFP),
                 gpNewUnits: toNum(gpNewUnitsFP),
             },
