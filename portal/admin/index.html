@@ -59,15 +59,18 @@
 
         /* Admin page grid layout fixes */
         .admin-grid {
-            display: grid !important;
-            grid-template-columns: 1fr !important;
-            gap: 32px !important;
-            width: 100% !important;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 28px;
+            width: 100%;
+        }
+        .admin-grid.hidden {
+            display: none !important;
         }
         @media (min-width: 1024px) {
             .admin-grid {
-                grid-template-columns: 360px 1fr !important;
-                gap: 40px !important;
+                grid-template-columns: 320px minmax(0, 1fr);
+                gap: 32px;
             }
         }
 
@@ -76,8 +79,8 @@
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
-            gap: 6px !important;
-            padding: 8px 16px !important;
+            gap: 5px !important;
+            padding: 6px 10px !important;
             border-radius: 6px !important;
             background-color: #FAF8F5 !important;
             color: #DC2626 !important;
@@ -98,8 +101,8 @@
             transform: scale(0.98) !important;
         }
         .delete-btn svg {
-            width: 14px !important;
-            height: 14px !important;
+            width: 13px !important;
+            height: 13px !important;
             stroke: currentColor !important;
             stroke-width: 2px !important;
             flex-shrink: 0 !important;
@@ -109,12 +112,12 @@
             display: inline-flex !important;
             align-items: center !important;
             justify-content: center !important;
-            gap: 6px !important;
-            padding: 8px 14px !important;
+            gap: 5px !important;
+            padding: 6px 10px !important;
             border-radius: 6px !important;
             background-color: #FAF8F5 !important;
-            color: #C09553 !important;
-            border: 1px solid #EAE5DB !important;
+            color: #85652B !important;
+            border: 1px solid #DDDAD5 !important;
             font-family: 'Plus Jakarta Sans', sans-serif !important;
             font-size: 12px !important;
             font-weight: 600 !important;
@@ -122,18 +125,18 @@
             transition: all 0.15s ease, transform 0.1s ease !important;
             white-space: nowrap !important;
             box-shadow: 0 1px 2px rgba(0,0,0,0.02) !important;
-            margin-right: 6px !important;
+            margin-right: 4px !important;
         }
         .edit-btn:hover {
-            background-color: #FAF8F5 !important;
-            border-color: #C09553 !important;
+            background-color: #F1EEE8 !important;
+            border-color: #C4984F !important;
         }
         .edit-btn:active {
             transform: scale(0.98) !important;
         }
         .edit-btn svg {
-            width: 14px !important;
-            height: 14px !important;
+            width: 13px !important;
+            height: 13px !important;
             stroke: currentColor !important;
             stroke-width: 2px !important;
             flex-shrink: 0 !important;
@@ -197,14 +200,14 @@
 
     <!-- Header -->
     <header id="main-header" class="sticky top-0 left-0 right-0 z-50">
-        <div class="container mx-auto px-6 py-4">
-            <div class="flex justify-between items-center">
-                <a href="/" class="flex items-center">
+        <div class="max-w-7xl mx-auto px-4 md:px-6 py-4">
+            <div class="flex justify-between items-center gap-4">
+                <a href="/" class="flex items-center flex-shrink-0">
                     <img draggable="false" oncontextmenu="return false;" src="/logo.png" alt="Ganetika Capital Partners" class="h-8 md:h-10 object-contain">
                 </a>
                 
-                <div class="flex items-center space-x-4">
-                    <a href="/portal" class="nav-link font-medium text-sm hover:text-gold transition">Return to Portal</a>
+                <div class="flex items-center space-x-4 flex-shrink-0">
+                    <a href="/portal" class="nav-link font-medium text-sm hover:text-gold transition whitespace-nowrap">Return to Portal</a>
                 </div>
             </div>
         </div>
@@ -268,17 +271,21 @@
 
             <!-- Admin Section Tabs -->
             <div class="flex border-b border-gray-200 mb-8 gap-2 overflow-x-auto">
-                <button type="button" id="admin-tab-reports" class="px-6 py-3 font-semibold text-gold border-b-2 border-gold transition whitespace-nowrap text-sm cursor-pointer">
+                <button type="button" id="admin-tab-reports" class="px-5 py-3 font-semibold text-gold border-b-2 border-gold transition whitespace-nowrap text-sm cursor-pointer">
                     Reports &amp; Letters
                 </button>
-                <button type="button" id="admin-tab-agreements" class="px-6 py-3 font-semibold text-gray-400 hover:text-primary-dark transition border-b-2 border-transparent whitespace-nowrap text-sm cursor-pointer flex items-center gap-2">
+                <button type="button" id="admin-tab-agreements" class="px-5 py-3 font-semibold text-gray-400 hover:text-primary-dark transition border-b-2 border-transparent whitespace-nowrap text-sm cursor-pointer flex items-center gap-2">
                     <span>Agreements &amp; Signatures</span>
                     <span id="admin-agreements-badge" class="hidden px-2 py-0.5 text-[10px] font-bold rounded-full bg-[#C4984F] text-[#0E233D]">0</span>
+                </button>
+                <button type="button" id="admin-tab-partners" class="px-5 py-3 font-semibold text-gray-400 hover:text-primary-dark transition border-b-2 border-transparent whitespace-nowrap text-sm cursor-pointer">
+                    Partners (LP Directory)
                 </button>
             </div>
 
             <!-- Reports Panel (existing) -->
-            <div id="admin-reports-panel" class="admin-grid">
+            <div id="admin-reports-panel">
+            <div class="admin-grid">
                 
                 <!-- Left: Upload Form -->
                 <div class="bg-gray-50 p-6 rounded-xl border border-gray-100 h-fit" style="width: 100%;">
@@ -337,13 +344,13 @@
                         
                         <!-- Table -->
                         <div id="admin-documents-container" class="overflow-x-auto">
-                            <table class="w-full divide-y divide-gray-100" style="width: 100%; table-layout: fixed;">
+                            <table class="w-full divide-y divide-gray-100" style="width: 100%; table-layout: auto;">
                                 <thead>
                                     <tr class="text-left text-xs font-semibold uppercase tracking-wider text-gray-400" style="border-bottom: 1px solid #e5e7eb;">
-                                        <th class="pb-4 pr-4" style="width: 38%; text-align: left; padding-bottom: 16px;">Title</th>
-                                        <th class="pb-4 pr-4" style="width: 26%; text-align: left; padding-bottom: 16px;">Category</th>
-                                        <th class="pb-4 pr-4" style="width: 18%; text-align: left; padding-bottom: 16px;">Publish Date</th>
-                                        <th class="pb-4" style="width: 18%; min-width: 160px; text-align: right; padding-bottom: 16px;">Action</th>
+                                        <th class="pb-4 pr-3" style="text-align: left; padding-bottom: 16px;">Title</th>
+                                        <th class="pb-4 pr-3" style="text-align: left; padding-bottom: 16px; white-space: nowrap;">Category</th>
+                                        <th class="pb-4 pr-3" style="text-align: left; padding-bottom: 16px; white-space: nowrap;">Publish Date</th>
+                                        <th class="pb-4" style="min-width: 170px; text-align: right; padding-bottom: 16px; white-space: nowrap;">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody id="admin-document-list-body" class="divide-y divide-gray-100">
@@ -363,6 +370,7 @@
                     </div>
                 </div>
             </div>
+            </div>
 
             <!-- Agreements Panel -->
             <div id="admin-agreements-panel" class="hidden space-y-6">
@@ -371,7 +379,10 @@
                         <h2 class="text-2xl font-bold text-primary-dark">LP &amp; GP Agreements</h2>
                         <p class="text-xs text-gray-500 mt-1">Upload PDFs, assign signing order and placeholders, and track live signatures.</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="admin-test-email-btn" class="py-2.5 px-4 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 transition cursor-pointer">
+                            Test Email
+                        </button>
                         <button type="button" id="admin-refresh-envelopes-btn" class="py-2.5 px-4 rounded-lg border border-gray-200 hover:bg-gray-50 text-xs font-semibold text-gray-700 transition cursor-pointer">
                             Refresh
                         </button>
@@ -381,7 +392,7 @@
                     </div>
                 </div>
 
-                <div id="admin-agreements-alert" class="hidden p-3.5 rounded-lg text-xs border"></div>
+                <div id="admin-agreements-alert" class="hidden p-3.5 rounded-lg text-xs border break-words"></div>
 
                 <!-- Filter Pills -->
                 <div class="flex flex-wrap gap-2">
@@ -403,6 +414,72 @@
                     <h3 class="text-md font-semibold text-primary-dark mb-1">No agreements found</h3>
                     <p class="text-xs text-gray-400 mb-4">Create your first agreement to invite LPs to review and sign online.</p>
                     <a href="/portal/admin/prepare/" class="inline-block py-2 px-4 rounded-lg bg-primary-dark text-white text-xs font-semibold" style="text-decoration:none;">+ New Agreement</a>
+                </div>
+            </div>
+
+            <!-- Partners Directory Panel -->
+            <div id="admin-partners-panel" class="hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-primary-dark">Partners (LP Directory)</h2>
+                    <p class="text-xs text-gray-500 mt-1">Manage approved Google emails and their full legal names for reports and signing blocks.</p>
+                </div>
+
+                <div id="admin-partners-migration-warning" class="hidden p-3.5 rounded-lg text-xs border bg-amber-50 text-amber-800 border-amber-200">
+                    To save full legal names, run <code>supabase/migrations/20261231_partner_names.sql</code> in your Supabase SQL Editor (1 line: <code>alter table public.approved_partners add column if not exists full_name text;</code>).
+                </div>
+
+                <div id="admin-partners-alert" class="hidden p-3.5 rounded-lg text-xs border break-words"></div>
+
+                <div class="admin-grid">
+                    <!-- Left: Add / Edit Partner Form -->
+                    <div class="bg-gray-50 p-6 rounded-xl border border-gray-200 h-fit">
+                        <h3 id="partner-form-heading" class="text-xl font-bold text-primary-dark mb-4">Add / Update Partner</h3>
+                        <form id="partner-form" class="space-y-4">
+                            <div>
+                                <label for="partner-full-name" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Full Legal Name</label>
+                                <input type="text" id="partner-full-name" required placeholder="e.g. Gantan Etika Murty"
+                                    class="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 focus:outline-none focus:border-gold bg-[#FAF8F5] text-sm">
+                            </div>
+                            <div>
+                                <label for="partner-email-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Google Email</label>
+                                <input type="email" id="partner-email-input" required placeholder="partner@gmail.com"
+                                    class="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 focus:outline-none focus:border-gold bg-[#FAF8F5] text-sm">
+                            </div>
+                            <div>
+                                <label for="partner-role-select" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Role</label>
+                                <select id="partner-role-select" class="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 focus:outline-none focus:border-gold bg-[#FAF8F5] text-sm">
+                                    <option value="lp">LP (Limited Partner)</option>
+                                    <option value="gp">GP (Administrator)</option>
+                                </select>
+                            </div>
+                            <div class="flex gap-2 pt-2">
+                                <button type="submit" id="partner-save-btn" class="flex-1 py-2.5 px-4 rounded-lg bg-primary-dark hover:bg-gold text-white font-semibold transition text-xs shadow-sm cursor-pointer">
+                                    Save Partner
+                                </button>
+                                <button type="button" id="partner-cancel-edit-btn" class="hidden py-2.5 px-4 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-gray-700 cursor-pointer">
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Right: Partners Table -->
+                    <div class="overflow-x-auto bg-gray-50 rounded-xl border border-gray-200 p-4">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-200 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                                    <th class="py-3 pr-3">Full Name</th>
+                                    <th class="py-3 pr-3">Email</th>
+                                    <th class="py-3 pr-3">Role</th>
+                                    <th class="py-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-partners-list-body" class="divide-y divide-gray-200"></tbody>
+                        </table>
+                        <div id="admin-partners-empty" class="hidden text-center py-8 text-xs text-gray-400">
+                            No partners found. Add your first LP using the form on the left.
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -486,15 +563,33 @@
             // Admin Tab Elements
             const adminTabReports = document.getElementById('admin-tab-reports');
             const adminTabAgreements = document.getElementById('admin-tab-agreements');
+            const adminTabPartners = document.getElementById('admin-tab-partners');
             const adminReportsPanel = document.getElementById('admin-reports-panel');
             const adminAgreementsPanel = document.getElementById('admin-agreements-panel');
+            const adminPartnersPanel = document.getElementById('admin-partners-panel');
             const adminAgreementsBadge = document.getElementById('admin-agreements-badge');
             const adminAgreementsAlert = document.getElementById('admin-agreements-alert');
             const adminAgreementsLoading = document.getElementById('admin-agreements-loading');
             const adminAgreementsList = document.getElementById('admin-agreements-list');
             const adminAgreementsEmpty = document.getElementById('admin-agreements-empty');
             const adminRefreshEnvelopesBtn = document.getElementById('admin-refresh-envelopes-btn');
+            const adminTestEmailBtn = document.getElementById('admin-test-email-btn');
             const envFilterBtns = document.querySelectorAll('.env-filter-btn');
+
+            // Partners Directory Elements
+            const adminPartnersMigrationWarning = document.getElementById('admin-partners-migration-warning');
+            const adminPartnersAlert = document.getElementById('admin-partners-alert');
+            const partnerForm = document.getElementById('partner-form');
+            const partnerFormHeading = document.getElementById('partner-form-heading');
+            const partnerFullNameInput = document.getElementById('partner-full-name');
+            const partnerEmailInput = document.getElementById('partner-email-input');
+            const partnerRoleSelect = document.getElementById('partner-role-select');
+            const partnerSaveBtn = document.getElementById('partner-save-btn');
+            const partnerCancelEditBtn = document.getElementById('partner-cancel-edit-btn');
+            const adminPartnersListBody = document.getElementById('admin-partners-list-body');
+            const adminPartnersEmpty = document.getElementById('admin-partners-empty');
+            let partnersCache = [];
+            let currentAdminEmail = '';
 
             // UI Sections
             const authLoadingSection = document.getElementById('auth-loading-section');
@@ -639,12 +734,16 @@
                     authLoadingSection.classList.add('hidden');
                     loginSection.classList.add('hidden');
                     dashboardSection.classList.remove('hidden');
+                    currentAdminEmail = String(user.email || '').toLowerCase();
                     adminEmailSpan.textContent = user.email;
                     
                     fetchDocuments();
                     fetchEnvelopes();
+                    fetchPartners();
                     if (initialAdminTab === 'agreements') {
                         switchAdminTab('agreements');
+                    } else if (initialAdminTab === 'partners') {
+                        switchAdminTab('partners');
                     }
                 } catch (err) {
                     console.error("Verification error:", err.message);
@@ -724,12 +823,12 @@
                     tr.className = "hover:bg-[#FAF8F5] transition";
                     
                     tr.innerHTML = `
-                        <td style="text-align: left; padding: 12px 16px 12px 0; font-size: 14px; font-weight: 600; color: #1A2634; min-width: 0;">
+                        <td style="text-align: left; padding: 12px 12px 12px 0; font-size: 13px; font-weight: 600; color: #1A2634; max-width: 280px;">
                             <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(doc.title)}">${escapeHtml(doc.title)}</div>
                             <div style="font-size: 10px; color: #9CA3AF; font-weight: normal; margin-top: 3px;">PDF • ${formatBytes(doc.file_size)}</div>
                         </td>
-                        <td style="text-align: left; padding: 12px 16px 12px 0; font-size: 12px; color: #6B7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeHtml(doc.category)}">${escapeHtml(doc.category)}</td>
-                        <td style="text-align: left; padding: 12px 16px 12px 0; font-size: 12px; color: #6B7280; white-space: nowrap;">${formattedDate}</td>
+                        <td style="text-align: left; padding: 12px 12px 12px 0; font-size: 12px; color: #6B7280; white-space: nowrap;">${escapeHtml(doc.category)}</td>
+                        <td style="text-align: left; padding: 12px 12px 12px 0; font-size: 12px; color: #6B7280; white-space: nowrap;">${formattedDate}</td>
                         <td style="text-align: right; padding: 12px 0; white-space: nowrap;">
                             <button data-id="${doc.id}" data-title="${escapeHtml(doc.title)}" data-category="${escapeHtml(doc.category)}" data-rawdate="${rawDateStr}"
                                 class="edit-btn">
@@ -750,8 +849,8 @@
                     adminDocumentListBody.appendChild(tr);
                 });
 
-                // Attach Edit Handlers
-                document.querySelectorAll('.edit-btn').forEach(btn => {
+                // Attach Edit Handlers (scoped to Published Documents table)
+                adminDocumentListBody.querySelectorAll('.edit-btn').forEach(btn => {
                     btn.addEventListener('click', (e) => {
                         const target = e.currentTarget;
                         const docId = target.getAttribute('data-id');
@@ -774,8 +873,8 @@
                     });
                 });
 
-                // Attach Delete Handlers
-                document.querySelectorAll('.delete-btn').forEach(btn => {
+                // Attach Delete Handlers (scoped to Published Documents table)
+                adminDocumentListBody.querySelectorAll('.delete-btn').forEach(btn => {
                     btn.addEventListener('click', async (e) => {
                         const target = e.currentTarget;
                         const docId = target.getAttribute('data-id');
@@ -1005,21 +1104,25 @@
             }
 
             function switchAdminTab(tab) {
-                const isAgreements = tab === 'agreements';
-                adminReportsPanel.classList.toggle('hidden', isAgreements);
-                adminAgreementsPanel.classList.toggle('hidden', !isAgreements);
+                adminReportsPanel.classList.toggle('hidden', tab !== 'reports');
+                adminAgreementsPanel.classList.toggle('hidden', tab !== 'agreements');
+                adminPartnersPanel.classList.toggle('hidden', tab !== 'partners');
 
-                if (isAgreements) {
-                    adminTabAgreements.classList.remove('text-gray-400', 'border-transparent');
-                    adminTabAgreements.classList.add('text-gold', 'border-gold');
-                    adminTabReports.classList.remove('text-gold', 'border-gold');
-                    adminTabReports.classList.add('text-gray-400', 'border-transparent');
-                } else {
-                    adminTabReports.classList.remove('text-gray-400', 'border-transparent');
-                    adminTabReports.classList.add('text-gold', 'border-gold');
-                    adminTabAgreements.classList.remove('text-gold', 'border-gold');
-                    adminTabAgreements.classList.add('text-gray-400', 'border-transparent');
-                }
+                const tabs = [
+                    { el: adminTabReports, key: 'reports' },
+                    { el: adminTabAgreements, key: 'agreements' },
+                    { el: adminTabPartners, key: 'partners' }
+                ];
+                tabs.forEach(({ el, key }) => {
+                    if (!el) return;
+                    if (key === tab) {
+                        el.classList.remove('text-gray-400', 'border-transparent');
+                        el.classList.add('text-gold', 'border-gold');
+                    } else {
+                        el.classList.remove('text-gold', 'border-gold');
+                        el.classList.add('text-gray-400', 'border-transparent');
+                    }
+                });
             }
 
             if (adminTabReports) {
@@ -1028,8 +1131,147 @@
             if (adminTabAgreements) {
                 adminTabAgreements.addEventListener('click', () => switchAdminTab('agreements'));
             }
+            if (adminTabPartners) {
+                adminTabPartners.addEventListener('click', () => {
+                    switchAdminTab('partners');
+                    fetchPartners();
+                });
+            }
             if (adminRefreshEnvelopesBtn) {
                 adminRefreshEnvelopesBtn.addEventListener('click', () => fetchEnvelopes());
+            }
+            if (adminTestEmailBtn) {
+                adminTestEmailBtn.addEventListener('click', async () => {
+                    if (!supabaseClient || !window.GanetikaSigning) return;
+                    adminTestEmailBtn.disabled = true;
+                    const oldText = adminTestEmailBtn.textContent;
+                    adminTestEmailBtn.textContent = 'Testing...';
+                    try {
+                        const res = await window.GanetikaSigning.callSigningApi(supabaseClient, 'test_email', {
+                            to: currentAdminEmail
+                        });
+                        if (res.ok) {
+                            showAgreementsAlert('SMTP test succeeded! Check inbox (and spam) for ' + currentAdminEmail + '.', 'green');
+                        } else {
+                            const errMsg = (res.result && res.result.error) ? res.result.error : 'Unknown SMTP failure.';
+                            showAgreementsAlert('SMTP test FAILED: ' + errMsg, 'error');
+                        }
+                    } catch (err) {
+                        showAgreementsAlert('SMTP test error: ' + err.message, 'error');
+                    } finally {
+                        adminTestEmailBtn.disabled = false;
+                        adminTestEmailBtn.textContent = oldText;
+                    }
+                });
+            }
+
+            function showPartnersAlert(msg, type) {
+                adminPartnersAlert.className = 'p-3.5 rounded-lg text-xs border break-words';
+                if (type === 'error') {
+                    adminPartnersAlert.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+                } else if (type === 'green') {
+                    adminPartnersAlert.classList.add('bg-green-50', 'text-green-800', 'border-green-200');
+                } else {
+                    adminPartnersAlert.classList.add('bg-blue-50', 'text-blue-800', 'border-blue-200');
+                }
+                adminPartnersAlert.textContent = msg;
+                adminPartnersAlert.classList.remove('hidden');
+            }
+
+            async function fetchPartners() {
+                if (!supabaseClient || !window.GanetikaSigning) return;
+                try {
+                    const res = await window.GanetikaSigning.callSigningApi(supabaseClient, 'list_partners', {});
+                    partnersCache = res.partners || [];
+                    adminPartnersMigrationWarning.classList.toggle('hidden', !res.needs_name_migration);
+                    renderPartners();
+                } catch (err) {
+                    showPartnersAlert('Could not load partners: ' + err.message, 'error');
+                }
+            }
+
+            function renderPartners() {
+                adminPartnersListBody.innerHTML = '';
+                if (partnersCache.length === 0) {
+                    adminPartnersEmpty.classList.remove('hidden');
+                    return;
+                }
+                adminPartnersEmpty.classList.add('hidden');
+                partnersCache.forEach((p) => {
+                    const tr = document.createElement('tr');
+                    const isSelf = String(p.email).toLowerCase() === currentAdminEmail;
+                    tr.innerHTML = `
+                        <td class="py-3 pr-3 font-semibold text-primary-dark">${p.full_name ? escapeHtml(p.full_name) : '<span class="text-xs italic text-gray-400">Name not set</span>'}</td>
+                        <td class="py-3 pr-3 text-gray-600 text-xs">${escapeHtml(p.email)}</td>
+                        <td class="py-3 pr-3">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${p.is_admin ? 'bg-primary-dark text-white' : 'bg-white border border-gray-200 text-gray-700'}">
+                                ${p.is_admin ? 'GP Admin' : 'LP'}
+                            </span>
+                        </td>
+                        <td class="py-3 text-right whitespace-nowrap">
+                            <button type="button" data-partner-edit="${escapeHtml(p.email)}" class="edit-btn">Edit</button>
+                            ${isSelf ? '' : `<button type="button" data-partner-delete="${escapeHtml(p.email)}" class="delete-btn">Remove</button>`}
+                        </td>
+                    `;
+                    tr.querySelector('[data-partner-edit]').addEventListener('click', () => {
+                        partnerFullNameInput.value = p.full_name || '';
+                        partnerEmailInput.value = p.email;
+                        partnerRoleSelect.value = p.is_admin ? 'gp' : 'lp';
+                        partnerFormHeading.textContent = 'Edit Partner';
+                        partnerSaveBtn.textContent = 'Update Partner';
+                        partnerCancelEditBtn.classList.remove('hidden');
+                        partnerFullNameInput.focus();
+                    });
+                    const delBtn = tr.querySelector('[data-partner-delete]');
+                    if (delBtn) {
+                        delBtn.addEventListener('click', async () => {
+                            if (!confirm('Remove ' + p.email + ' from Approved Partners?')) return;
+                            delBtn.disabled = true;
+                            try {
+                                await window.GanetikaSigning.callSigningApi(supabaseClient, 'delete_partner', { email: p.email });
+                                showPartnersAlert('Removed ' + p.email + '.', 'green');
+                                await fetchPartners();
+                            } catch (err) {
+                                showPartnersAlert('Delete failed: ' + err.message, 'error');
+                                delBtn.disabled = false;
+                            }
+                        });
+                    }
+                    adminPartnersListBody.appendChild(tr);
+                });
+            }
+
+            if (partnerCancelEditBtn) {
+                partnerCancelEditBtn.addEventListener('click', () => {
+                    partnerForm.reset();
+                    partnerFormHeading.textContent = 'Add / Update Partner';
+                    partnerSaveBtn.textContent = 'Save Partner';
+                    partnerCancelEditBtn.classList.add('hidden');
+                });
+            }
+
+            if (partnerForm) {
+                partnerForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    partnerSaveBtn.disabled = true;
+                    try {
+                        await window.GanetikaSigning.callSigningApi(supabaseClient, 'upsert_partner', {
+                            full_name: partnerFullNameInput.value.trim(),
+                            email: partnerEmailInput.value.trim().toLowerCase(),
+                            is_admin: partnerRoleSelect.value === 'gp'
+                        });
+                        showPartnersAlert('Saved partner ' + partnerFullNameInput.value.trim() + '.', 'green');
+                        partnerForm.reset();
+                        partnerFormHeading.textContent = 'Add / Update Partner';
+                        partnerSaveBtn.textContent = 'Save Partner';
+                        partnerCancelEditBtn.classList.add('hidden');
+                        await fetchPartners();
+                    } catch (err) {
+                        showPartnersAlert('Save failed: ' + err.message, 'error');
+                    } finally {
+                        partnerSaveBtn.disabled = false;
+                    }
+                });
             }
 
             envFilterBtns.forEach((btn) => {
@@ -1193,13 +1435,18 @@
                                     document.body.removeChild(a);
                                 } else if (action === 'remind') {
                                     const res = await cfg.callSigningApi(supabaseClient, 'remind_signers', { envelope_id: id });
-                                    const sent = (res.email_results || []).filter((r) => r.sent).length;
-                                    showAgreementsAlert(
-                                        sent > 0
-                                            ? 'Reminder email sent to pending signer(s).'
-                                            : 'Reminder logged (email transport not configured; use Copy Link to share manually).',
-                                        'green'
-                                    );
+                                    const results = res.email_results || [];
+                                    const sent = results.filter((r) => r.sent).length;
+                                    const failed = results.filter((r) => !r.sent);
+                                    if (sent > 0 && failed.length === 0) {
+                                        showAgreementsAlert('Reminder email sent to ' + sent + ' pending signer(s).', 'green');
+                                    } else {
+                                        const details = failed.map((r) => r.to + ': ' + (r.error || 'failed')).join(' | ');
+                                        showAgreementsAlert(
+                                            (sent > 0 ? 'Sent ' + sent + ', but failed: ' : 'Email delivery FAILED: ') + details,
+                                            'error'
+                                        );
+                                    }
                                 } else if (action === 'send') {
                                     await cfg.callSigningApi(supabaseClient, 'send_draft_envelope', { envelope_id: id });
                                     showAgreementsAlert('Agreement sent for signatures.', 'green');

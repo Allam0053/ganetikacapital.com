@@ -738,22 +738,57 @@
                             box.style.width = f.w_pct + '%';
                             box.style.height = f.h_pct + '%';
 
-                            if (f.field_type === 'signature' || f.field_type === 'initials') {
-                                const imgSrc = f.field_type === 'signature' ? adoptedSignaturePng : adoptedInitialsPng;
-                                if (imgSrc) {
+                            if (f.field_type === 'signature') {
+                                box.style.flexDirection = 'column';
+                                box.style.alignItems = 'stretch';
+                                box.style.justifyContent = 'space-between';
+                                box.style.padding = '0';
+                                box.style.borderLeft = '3px solid #0E233D';
+
+                                const sigTop = document.createElement('div');
+                                sigTop.className = 'flex-1 flex items-center justify-center min-h-0 px-1 overflow-hidden';
+                                if (adoptedSignaturePng) {
                                     const img = document.createElement('img');
-                                    img.src = imgSrc;
-                                    img.alt = f.field_type;
+                                    img.src = adoptedSignaturePng;
+                                    img.alt = 'Signature';
+                                    img.className = 'max-w-full max-h-full object-contain pointer-events-none';
+                                    sigTop.appendChild(img);
+                                } else {
+                                    const span = document.createElement('span');
+                                    span.className = 'text-[11px] font-bold text-[#85652B] truncate';
+                                    span.textContent = 'Click to Sign';
+                                    sigTop.appendChild(span);
+                                }
+
+                                const todayLabel = new Date().toLocaleDateString('en-US', {
+                                    year: 'numeric',
+                                    month: 'short',
+                                    day: 'numeric'
+                                });
+                                const sigFooter = document.createElement('div');
+                                sigFooter.className = 'px-1.5 py-0.5 text-[9px] leading-tight text-primary-dark bg-white/90 border-t border-rule truncate pointer-events-none';
+                                sigFooter.innerHTML = '<strong>' + cfg.escapeHtml(detailData.my_signer.full_name) + '</strong> · Signed ' + cfg.escapeHtml(todayLabel);
+
+                                box.appendChild(sigTop);
+                                box.appendChild(sigFooter);
+                                box.addEventListener('click', function () {
+                                    openSignatureModal('signature');
+                                });
+                            } else if (f.field_type === 'initials') {
+                                if (adoptedInitialsPng) {
+                                    const img = document.createElement('img');
+                                    img.src = adoptedInitialsPng;
+                                    img.alt = 'initials';
                                     img.className = 'max-w-full max-h-full object-contain p-0.5 pointer-events-none';
                                     box.appendChild(img);
                                 } else {
                                     const span = document.createElement('span');
                                     span.className = 'text-[11px] font-bold text-[#85652B] px-1 truncate';
-                                    span.textContent = f.field_type === 'signature' ? 'Click to Sign' : 'Click to Initial';
+                                    span.textContent = 'Click to Initial';
                                     box.appendChild(span);
                                 }
                                 box.addEventListener('click', function () {
-                                    openSignatureModal(f.field_type);
+                                    openSignatureModal('initials');
                                 });
                             } else if (f.field_type === 'date') {
                                 const span = document.createElement('span');

@@ -244,10 +244,105 @@ Deno.serve(async (req: Request) => {
       if (!isAdmin) return jsonResponse({ error: 'Administrator access required.' }, 403);
       const { data, error } = await supabaseAdmin
         .from('approved_partners')
-        .select('email, is_admin')
+        .select('email, full_name, is_admin')
         .order('email', { ascending: true });
-      if (error) throw error;
-      return jsonResponse({ partners: data || [] });
+      if (error) {
+        if (error.code === '42703' || String(error.message || '').includes('full_name')) {
+          const { data: fallbackData, error: fbErr } = await supabaseAdmin
+            .from('approved_partners')
+            .select('email, is_admin')
+            .order('email', { ascending: true });
+          if (fbErr) throw fbErr;
+          return jsonResponse({
+            partners: (fallbackData || []).map((p) => ({
+              email: p.email,
+              full_name: null,
+              is_admin: p.is_admin,
+            })),
+            needs_name_migration: true,
+          });
+        }
+        throw error;
+      }
+      return jsonResponse({ partners: data || [], needs_name_migration: false });
+    }
+
+    if (action === 'upsert_partner') {
+      if (!isAdmin) return jsonResponse({ error: 'Administrator access required.' }, 403);
+      const email = String(body?.email || '').trim().toLowerCase();
+      const fullName = String(body?.full_name || '').trim();
+      const partnerIsAdmin = Boolean(body?.is_admin);
+      if (!email || !email.includes('@')) {
+        return jsonResponse({ error: 'Please enter a valid Google email address.' }, 400);
+      }
+      if (!fullName) {
+        return jsonResponse({ error: 'Please enter the partner\'s full legal name.' }, 400);
+      }
+
+      const { data: existingRow } = await supabaseAdmin
+        .from('approved_partners')
+        .select('email')
+        .ilike('email', email)
+        .maybeSingle();
+
+      if (existingRow) {
+        const { error: upErr } = await supabaseAdmin
+          .from('approved_partners')
+          .update({ full_name: fullName, is_admin: partnerIsAdmin })
+          .eq('email', existingRow.email);
+        if (upErr) {
+          if (upErr.code === '42703' || String(upErr.message || '').includes('full_name')) {
+            return jsonResponse({
+              error: 'Missing full_name column. Run supabase/migrations/20261231_partner_names.sql in Supabase SQL Editor first.',
+            }, 400);
+          }
+          throw upErr;
+        }
+      } else {
+        const { error: insErr } = await supabaseAdmin
+          .from('approved_partners')
+          .insert({ email, full_name: fullName, is_admin: partnerIsAdmin });
+        if (insErr) {
+          if (insErr.code === '42703' || String(insErr.message || '').includes('full_name')) {
+            return jsonResponse({
+              error: 'Missing full_name column. Run supabase/migrations/20261231_partner_names.sql in Supabase SQL Editor first.',
+            }, 400);
+          }
+          throw insErr;
+        }
+      }
+      return jsonResponse({ ok: true, email, full_name: fullName, is_admin: partnerIsAdmin });
+    }
+
+    if (action === 'delete_partner') {
+      if (!isAdmin) return jsonResponse({ error: 'Administrator access required.' }, 403);
+      const email = String(body?.email || '').trim().toLowerCase();
+      if (!email) return jsonResponse({ error: 'Partner email is required.' }, 400);
+      if (email === callerEmail) {
+        return jsonResponse({ error: 'You cannot remove your own active administrator account.' }, 400);
+      }
+      const { error: delErr } = await supabaseAdmin
+        .from('approved_partners')
+        .delete()
+        .ilike('email', email);
+      if (delErr) throw delErr;
+      return jsonResponse({ ok: true });
+    }
+
+    if (action === 'test_email') {
+      if (!isAdmin) return jsonResponse({ error: 'Administrator access required.' }, 403);
+      const recipient = String(body?.to || callerEmail).trim().toLowerCase();
+      const result = await sendSigningEmail({
+        to: recipient,
+        recipientName: 'Administrator',
+        template: 'reminder',
+        envelopeId: 'test-email',
+        envelopeTitle: 'SMTP Connectivity Test — Ganetika Portal',
+        signingMode: 'sequential',
+        signedCount: 0,
+        totalSigners: 1,
+      });
+      return jsonResponse({ ok: result.sent, result });
     }
 
     if (action === 'list_envelopes') {

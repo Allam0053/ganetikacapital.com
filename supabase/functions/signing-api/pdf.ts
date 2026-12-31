@@ -89,6 +89,14 @@ function formatUtcTimestamp(iso: string | null): string {
   return d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }
 
+function formatShortUtcDate(iso: string | null): string {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return sanitizePdfText(iso);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${months[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+}
+
 export async function rebuildEnvelopePdf(
   originalBytes: Uint8Array,
   signers: PdfSignerRecord[],
@@ -139,25 +147,111 @@ export async function rebuildEnvelopePdf(
         embeddedImageCache.set(imgPath, embedded);
       }
 
-      const padding = Math.min(2, boxW * 0.04, boxH * 0.04);
-      const availW = Math.max(4, boxW - padding * 2);
-      const availH = Math.max(4, boxH - padding * 2);
-      const imgRatio = embedded.width / Math.max(1, embedded.height);
-      const boxRatio = availW / availH;
+      if (field.field_type === 'signature') {
+        const navy = rgb(14 / 255, 35 / 255, 61 / 255);
+        const slate = rgb(85 / 255, 95 / 255, 110 / 255);
+        const borderGray = rgb(210 / 255, 205 / 255, 198 / 255);
+        const cardBg = rgb(252 / 255, 251 / 255, 248 / 255);
 
-      let drawW = availW;
-      let drawH = availH;
-      if (imgRatio > boxRatio) {
-        drawW = availW;
-        drawH = availW / imgRatio;
+        // Adobe Sign-style execution block container + left Navy accent bar
+        page.drawRectangle({
+          x: boxX,
+          y: boxY,
+          width: boxW,
+          height: boxH,
+          color: cardBg,
+          borderColor: borderGray,
+          borderWidth: 0.75,
+        });
+        page.drawRectangle({
+          x: boxX,
+          y: boxY,
+          width: 2.5,
+          height: boxH,
+          color: navy,
+        });
+
+        const footerH = Math.min(boxH * 0.42, Math.max(16, Math.min(24, boxH * 0.34)));
+        const sigZoneY = boxY + footerH;
+        const sigZoneH = Math.max(8, boxH - footerH);
+
+        // Subtle hairline rule separating signature and metadata footer
+        page.drawLine({
+          start: { x: boxX + 2.5, y: sigZoneY },
+          end: { x: boxX + boxW - 1, y: sigZoneY },
+          thickness: 0.5,
+          color: borderGray,
+        });
+
+        // Draw signature PNG inside upper area
+        const padX = Math.min(6, boxW * 0.04);
+        const padY = Math.min(3, sigZoneH * 0.08);
+        const availW = Math.max(6, boxW - padX * 2 - 2.5);
+        const availH = Math.max(6, sigZoneH - padY * 2);
+        const imgRatio = embedded.width / Math.max(1, embedded.height);
+        const boxRatio = availW / availH;
+
+        let drawW = availW;
+        let drawH = availH;
+        if (imgRatio > boxRatio) {
+          drawW = availW;
+          drawH = availW / imgRatio;
+        } else {
+          drawH = availH;
+          drawW = availH * imgRatio;
+        }
+
+        const drawX = boxX + 2.5 + (boxW - 2.5 - drawW) / 2;
+        const drawY = sigZoneY + (sigZoneH - drawH) / 2;
+        page.drawImage(embedded, { x: drawX, y: drawY, width: drawW, height: drawH });
+
+        // Automatic Full Name + Signed Date / Email metadata footer
+        const textMaxW = Math.max(10, boxW - 10);
+        const nameSize = Math.max(6, Math.min(7.5, footerH * 0.36));
+        const metaSize = Math.max(5.2, Math.min(6.4, footerH * 0.29));
+        const nameText = fitTextToWidth(signer.full_name, helveticaBold, textMaxW, nameSize);
+        const metaText = fitTextToWidth(
+          `Signed ${formatShortUtcDate(signer.signed_at)} · ${signer.email}`,
+          helvetica,
+          textMaxW,
+          metaSize
+        );
+
+        page.drawText(nameText, {
+          x: boxX + 6,
+          y: boxY + footerH * 0.54,
+          size: nameSize,
+          font: helveticaBold,
+          color: navy,
+        });
+        page.drawText(metaText, {
+          x: boxX + 6,
+          y: boxY + Math.max(2, footerH * 0.16),
+          size: metaSize,
+          font: helvetica,
+          color: slate,
+        });
       } else {
-        drawH = availH;
-        drawW = availH * imgRatio;
-      }
+        const padding = Math.min(2, boxW * 0.04, boxH * 0.04);
+        const availW = Math.max(4, boxW - padding * 2);
+        const availH = Math.max(4, boxH - padding * 2);
+        const imgRatio = embedded.width / Math.max(1, embedded.height);
+        const boxRatio = availW / availH;
 
-      const drawX = boxX + (boxW - drawW) / 2;
-      const drawY = boxY + (boxH - drawH) / 2;
-      page.drawImage(embedded, { x: drawX, y: drawY, width: drawW, height: drawH });
+        let drawW = availW;
+        let drawH = availH;
+        if (imgRatio > boxRatio) {
+          drawW = availW;
+          drawH = availW / imgRatio;
+        } else {
+          drawH = availH;
+          drawW = availH * imgRatio;
+        }
+
+        const drawX = boxX + (boxW - drawW) / 2;
+        const drawY = boxY + (boxH - drawH) / 2;
+        page.drawImage(embedded, { x: drawX, y: drawY, width: drawW, height: drawH });
+      }
     } else {
       const rawValue =
         field.value ??

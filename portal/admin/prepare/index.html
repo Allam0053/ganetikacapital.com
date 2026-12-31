@@ -278,8 +278,8 @@
                         Pick a signer above, select a placeholder below, then click anywhere on the PDF page to drop it. Drag to move or resize.
                     </p>
                     <div class="grid grid-cols-2 gap-2">
-                        <button type="button" data-tool="signature" class="tool-btn px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
-                            ✍ Signature
+                        <button type="button" data-tool="signature" class="tool-btn col-span-2 px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
+                            ✍ Signature Block (Sig + Name + Date)
                         </button>
                         <button type="button" data-tool="initials" class="tool-btn px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
                             AB Initials
@@ -290,8 +290,8 @@
                         <button type="button" data-tool="name" class="tool-btn px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
                             👤 Full Name
                         </button>
-                        <button type="button" data-tool="text" class="tool-btn col-span-2 px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
-                            📝 Custom Text / Entity / Title
+                        <button type="button" data-tool="text" class="tool-btn px-3 py-2 rounded-lg border border-rule bg-white hover:bg-panel text-xs font-semibold text-primary-dark text-left transition cursor-pointer">
+                            📝 Custom Text
                         </button>
                     </div>
                     <div id="placement-status-hint" class="hidden p-2.5 rounded-lg bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-xs font-medium flex items-center justify-between">
@@ -349,7 +349,7 @@
             let isBusy = false;
 
             const DEFAULT_SIZES = {
-                signature: { w: 22, h: 7 },
+                signature: { w: 30, h: 10 },
                 initials: { w: 10, h: 6 },
                 date: { w: 16, h: 4.2 },
                 name: { w: 24, h: 4.5 },
@@ -532,7 +532,11 @@
                         const opt = document.createElement('option');
                         opt.value = p.email;
                         opt.dataset.isAdmin = p.is_admin ? '1' : '0';
-                        opt.textContent = p.email + (p.is_admin ? ' (Admin / GP)' : ' (LP)');
+                        opt.dataset.fullName = p.full_name || '';
+                        const label = p.full_name
+                            ? (p.full_name + ' <' + p.email + '>')
+                            : p.email;
+                        opt.textContent = label + (p.is_admin ? ' (Admin / GP)' : ' (LP)');
                         partnerPresetSelect.appendChild(opt);
                     });
                 } catch (err) {
@@ -629,7 +633,10 @@
                 newSignerEmail.value = email;
                 const opt = partnerPresetSelect.options[partnerPresetSelect.selectedIndex];
                 newSignerRole.value = opt && opt.dataset.isAdmin === '1' ? 'gp' : 'lp';
-                if (!newSignerName.value.trim()) {
+                const savedFullName = opt && opt.dataset.fullName ? opt.dataset.fullName.trim() : '';
+                if (savedFullName) {
+                    newSignerName.value = savedFullName;
+                } else if (!newSignerName.value.trim()) {
                     const local = email.split('@')[0].replace(/[._-]+/g, ' ');
                     newSignerName.value = local.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
                 }
@@ -727,6 +734,7 @@
                         '  </div>' +
                         '</div>' +
                         '<div class="flex items-center gap-1 flex-shrink-0">' +
+                        '  <button type="button" data-rename="1" title="Edit Signer Name" class="px-1.5 py-0.5 text-xs text-gray-500 hover:text-primary-dark">✎</button>' +
                         (signingMode === 'sequential'
                             ? '<button type="button" data-move="up" title="Move Up" class="px-1.5 py-0.5 text-xs text-gray-500 hover:text-primary-dark">↑</button>' +
                               '<button type="button" data-move="down" title="Move Down" class="px-1.5 py-0.5 text-xs text-gray-500 hover:text-primary-dark">↓</button>'
@@ -738,7 +746,14 @@
                         const btn = ev.target.closest('button');
                         if (btn) {
                             ev.stopPropagation();
-                            if (btn.dataset.move === 'up' && idx > 0) {
+                            if (btn.dataset.rename === '1') {
+                                const updatedName = prompt('Enter full legal name for ' + s.email + ':', s.full_name);
+                                if (updatedName && updatedName.trim()) {
+                                    s.full_name = updatedName.trim();
+                                    renderSignersList();
+                                    renderAllFieldOverlays();
+                                }
+                            } else if (btn.dataset.move === 'up' && idx > 0) {
                                 const tmp = signers[idx - 1];
                                 signers[idx - 1] = signers[idx];
                                 signers[idx] = tmp;
@@ -1015,10 +1030,37 @@
                             window.addEventListener('mouseup', onUp);
                         });
 
-                        el.appendChild(pill);
-                        el.appendChild(centerLabel);
-                        el.appendChild(delBtn);
-                        el.appendChild(resizeHandle);
+                        if (field.field_type === 'signature') {
+                            el.style.flexDirection = 'column';
+                            el.style.alignItems = 'stretch';
+                            el.style.justifyContent = 'space-between';
+                            el.style.padding = '0';
+                            el.style.borderLeftWidth = '3px';
+                            el.style.borderLeftStyle = 'solid';
+
+                            const sigTop = document.createElement('div');
+                            sigTop.className = 'flex-1 flex items-center justify-center text-[11px] font-bold uppercase tracking-wide pointer-events-none px-1 truncate';
+                            sigTop.style.color = signer.color_hex;
+                            sigTop.textContent = 'Signature';
+
+                            const sigFooter = document.createElement('div');
+                            sigFooter.className = 'pointer-events-none px-1.5 py-0.5 text-[9px] leading-tight truncate';
+                            sigFooter.style.borderTop = '1px solid ' + signer.color_hex + '55';
+                            sigFooter.style.backgroundColor = 'rgba(255,255,255,0.85)';
+                            sigFooter.style.color = '#0E233D';
+                            sigFooter.innerHTML = '<strong>' + cfg.escapeHtml(signer.full_name) + '</strong> · Auto-dated';
+
+                            el.appendChild(pill);
+                            el.appendChild(sigTop);
+                            el.appendChild(sigFooter);
+                            el.appendChild(delBtn);
+                            el.appendChild(resizeHandle);
+                        } else {
+                            el.appendChild(pill);
+                            el.appendChild(centerLabel);
+                            el.appendChild(delBtn);
+                            el.appendChild(resizeHandle);
+                        }
                         layer.appendChild(el);
                     });
                 });
@@ -1155,16 +1197,20 @@
                         return;
                     }
 
-                    const skippedEmails = (res.email_results || []).filter(function (r) { return r.skipped || !r.sent; });
-                    if (sendNow && skippedEmails.length > 0) {
+                    const failedEmails = (res.email_results || []).filter(function (r) { return r.skipped || !r.sent; });
+                    if (sendNow && failedEmails.length > 0) {
                         const url = cfg.getSigningUrl(newId);
+                        const errDetails = failedEmails.map(function (r) {
+                            return r.to + ' (' + (r.error || 'not sent') + ')';
+                        }).join(' | ');
                         showAlert(
-                            'Agreement sent! Note: Email delivery is not configured yet or had a warning. Share this signing link directly: ' + url,
-                            'success'
+                            'Agreement created, but email failed: ' + errDetails + ' — Share signing link directly: ' + url,
+                            'error'
                         );
-                        setTimeout(function () {
-                            window.location.href = '/portal/admin/?tab=agreements';
-                        }, 2800);
+                        isBusy = false;
+                        saveDraftBtn.disabled = false;
+                        sendEnvelopeBtn.disabled = false;
+                        signAndSendBtn.disabled = false;
                     } else {
                         window.location.href = '/portal/admin/?tab=agreements';
                     }
