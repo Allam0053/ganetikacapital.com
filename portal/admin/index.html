@@ -1389,7 +1389,8 @@
                                        <button type="button" data-env-action="copy" data-id="${env.id}" class="edit-btn">Copy Link</button>
                                        ${env.status === 'in_progress' ? `<button type="button" data-env-action="remind" data-id="${env.id}" class="edit-btn">Remind</button>` : ''}
                                        <button type="button" data-env-action="download" data-id="${env.id}" class="edit-btn">Download PDF</button>
-                                       ${(env.status === 'in_progress' || env.status === 'declined') ? `<button type="button" data-env-action="void" data-id="${env.id}" class="delete-btn">Void</button>` : ''}`
+                                       ${(env.status === 'in_progress' || env.status === 'declined') ? `<button type="button" data-env-action="void" data-id="${env.id}" class="delete-btn">Void</button>` : ''}
+                                       <button type="button" data-env-action="delete_envelope" data-id="${env.id}" class="delete-btn">Delete</button>`
                                 }
                             </div>
                         </div>
@@ -1455,6 +1456,11 @@
                                     if (!confirm('Delete this draft agreement permanently?')) return;
                                     await cfg.callSigningApi(supabaseClient, 'delete_draft_envelope', { envelope_id: id });
                                     showAgreementsAlert('Draft deleted.', 'green');
+                                    await fetchEnvelopes();
+                                } else if (action === 'delete_envelope') {
+                                    if (!confirm('Permanently delete this agreement and all its PDF files? This cannot be undone.')) return;
+                                    await cfg.callSigningApi(supabaseClient, 'delete_envelope', { envelope_id: id });
+                                    showAgreementsAlert('Agreement deleted permanently.', 'green');
                                     await fetchEnvelopes();
                                 } else if (action === 'void') {
                                     const reason = prompt('Reason for voiding this agreement:', 'Voided by administrator');

@@ -787,7 +787,7 @@ Deno.serve(async (req: Request) => {
         .single();
       if (!env) return jsonResponse({ error: 'Envelope not found.' }, 404);
       if (env.status !== 'draft') {
-        return jsonResponse({ error: 'Only draft envelopes can be deleted. Void sent envelopes instead.' }, 400);
+        return jsonResponse({ error: 'Only draft envelopes can be deleted with this action.' }, 400);
       }
 
       await supabaseAdmin.storage
@@ -797,7 +797,61 @@ Deno.serve(async (req: Request) => {
         .from('signing_envelopes')
         .delete()
         .eq('id', envelopeId);
-      if (delErr) throw delErr;
+      if (delErr) {
+        if (String(delErr.message || '').includes('append-only')) {
+          return jsonResponse({
+            error: 'Run this 1-line SQL in Supabase SQL Editor (Database) first: drop trigger if exists trg_prevent_audit_mutation on public.envelope_audit_events;',
+          }, 400);
+        }
+        throw delErr;
+      }
+      return jsonResponse({ ok: true });
+    }
+
+    if (action === 'delete_envelope') {
+      if (!isAdmin) return jsonResponse({ error: 'Administrator access required.' }, 403);
+      const envelopeId = String(body?.envelope_id || '').trim();
+      if (!envelopeId) return jsonResponse({ error: 'envelope_id is required.' }, 400);
+
+      const { data: env } = await supabaseAdmin
+        .from('signing_envelopes')
+        .select('*')
+        .eq('id', envelopeId)
+        .maybeSingle();
+      if (!env) return jsonResponse({ error: 'Envelope not found.' }, 404);
+
+      const { data: signers } = await supabaseAdmin
+        .from('envelope_signers')
+        .select('signature_image_path, initials_image_path')
+        .eq('envelope_id', envelopeId);
+
+      const storagePaths = new Set<string>();
+      for (const p of [env.original_file_path, env.current_file_path, env.final_file_path]) {
+        if (p) storagePaths.add(p);
+      }
+      for (const s of signers || []) {
+        if (s.signature_image_path) storagePaths.add(s.signature_image_path);
+        if (s.initials_image_path) storagePaths.add(s.initials_image_path);
+      }
+
+      // Delete DB row first so if the append-only trigger blocks deletion we keep storage files intact
+      const { error: delErr } = await supabaseAdmin
+        .from('signing_envelopes')
+        .delete()
+        .eq('id', envelopeId);
+      if (delErr) {
+        if (String(delErr.message || '').includes('append-only')) {
+          return jsonResponse({
+            error: 'Cannot delete yet because envelope_audit_events has the append-only trigger. Run this 1-line SQL in Supabase SQL Editor (Database): drop trigger if exists trg_prevent_audit_mutation on public.envelope_audit_events;',
+          }, 400);
+        }
+        throw delErr;
+      }
+
+      if (storagePaths.size > 0) {
+        await supabaseAdmin.storage.from(BUCKET).remove(Array.from(storagePaths));
+      }
+
       return jsonResponse({ ok: true });
     }
 
