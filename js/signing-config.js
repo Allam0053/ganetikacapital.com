@@ -6,12 +6,12 @@
     const SIGNER_COLORS = [
         '#0E233D', // Navy Deep (GP default)
         '#C4984F', // Gold
-        '#1E6F5C', // Emerald
-        '#4A6FA5', // Slate Blue
-        '#8B4A62', // Plum
-        '#6B5B95', // Indigo
-        '#B85D3B', // Terracotta
-        '#3A7D44'  // Forest
+        '#0D9488', // Teal
+        '#DC2626', // Crimson
+        '#7C3AED', // Violet
+        '#EA580C', // Burnt Orange
+        '#2563EB', // Royal Blue
+        '#DB2777'  // Rose / Magenta
     ];
 
     function escapeHtml(value) {

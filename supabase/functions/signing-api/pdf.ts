@@ -5,6 +5,7 @@ export interface PdfSignerRecord {
   email: string;
   full_name: string;
   role: string;
+  color_hex?: string | null;
   sign_order: number;
   status: string;
   signed_at: string | null;
@@ -89,6 +90,18 @@ function formatUtcTimestamp(iso: string | null): string {
   return d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
 }
 
+function hexToRgb(hex: string | null | undefined) {
+  const cleaned = String(hex || '').trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{6}$/.test(cleaned)) {
+    return rgb(
+      parseInt(cleaned.slice(0, 2), 16) / 255,
+      parseInt(cleaned.slice(2, 4), 16) / 255,
+      parseInt(cleaned.slice(4, 6), 16) / 255
+    );
+  }
+  return rgb(14 / 255, 35 / 255, 61 / 255);
+}
+
 function formatShortUtcDate(iso: string | null): string {
   if (!iso) return '-';
   const d = new Date(iso);
@@ -153,7 +166,9 @@ export async function rebuildEnvelopePdf(
         const borderGray = rgb(210 / 255, 205 / 255, 198 / 255);
         const cardBg = rgb(252 / 255, 251 / 255, 248 / 255);
 
-        // Adobe Sign-style execution block container + left Navy accent bar
+        const accentColor = hexToRgb(signer.color_hex);
+
+        // Adobe Sign-style execution block container + signer-colored left accent bar
         page.drawRectangle({
           x: boxX,
           y: boxY,
@@ -166,9 +181,9 @@ export async function rebuildEnvelopePdf(
         page.drawRectangle({
           x: boxX,
           y: boxY,
-          width: 2.5,
+          width: 3,
           height: boxH,
-          color: navy,
+          color: accentColor,
         });
 
         const footerH = Math.min(boxH * 0.42, Math.max(16, Math.min(24, boxH * 0.34)));

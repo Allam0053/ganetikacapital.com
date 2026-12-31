@@ -746,7 +746,7 @@
                                 box.style.alignItems = 'stretch';
                                 box.style.justifyContent = 'space-between';
                                 box.style.padding = '0';
-                                box.style.borderLeft = '3px solid #0E233D';
+                                box.style.borderLeft = '3px solid ' + (owner.color_hex || '#0E233D');
 
                                 const sigTop = document.createElement('div');
                                 sigTop.className = 'flex-1 flex items-center justify-center min-h-0 px-1 overflow-hidden';

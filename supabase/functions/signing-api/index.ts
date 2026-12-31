@@ -20,12 +20,12 @@ const BUCKET = 'lp-agreements';
 const SIGNER_PALETTE = [
   '#0E233D',
   '#C4984F',
-  '#1E6F5C',
-  '#4A6FA5',
-  '#8B4A62',
-  '#6B5B95',
-  '#B85D3B',
-  '#3A7D44',
+  '#0D9488',
+  '#DC2626',
+  '#7C3AED',
+  '#EA580C',
+  '#2563EB',
+  '#DB2777',
 ];
 
 function jsonResponse(body: unknown, status = 200): Response {
