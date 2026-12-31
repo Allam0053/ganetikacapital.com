@@ -377,7 +377,7 @@
                         <button type="button" class="gp-glossary-trigger" style="color: var(--gold-text);" data-glossary="performance-fee" title="Lihat definisi Performance Fee">?</button>
                     </div>
                     <div class="text-xs font-bold mt-1.5" style="color: var(--navy);">Performance Fee</div>
-                    <div class="text-[11px] mt-0.5 leading-snug" style="color: var(--mid-navy);">Hanya atas excess return di atas hurdle (no catch-up).</div>
+                    <div class="text-[11px] mt-0.5 leading-snug" style="color: var(--mid-navy);">Hanya atas excess return di atas hurdle (no catch-up); dibayar dalam unit, bukan tunai.</div>
                 </div>
                 <div class="rounded-lg p-3.5" style="background: var(--gold-soft); border: 1px solid #E4CE9E;">
                     <div class="flex items-center justify-between gap-2">
@@ -448,7 +448,8 @@
                                     </div>
                                     <input id="slider-tax-accrual" type="range" min="0" max="30000000" step="250000" class="gp-slider" value="0">
                                     <p class="text-[11px] mt-1.5 leading-relaxed" style="color: var(--mid-navy);">
-                                        PPh Badan atas <em>realized gain</em> &amp; dividen. Dikurangkan sebelum <em>Effective NAV</em> dan <em>Performance Fee</em> GP dihitung.
+                                        PPh Badan atas <em>realized gain</em> &amp; dividen (setelah kredit PPh 24). Dikurangkan sebelum <em>Effective NAV</em> dan <em>Performance Fee</em> GP dihitung.
+                                        <button type="button" data-glossary="pajak-cv" class="ml-1 font-semibold underline cursor-pointer" style="color: var(--gold-text); background: transparent; border: none; padding: 0; font-size: 11px;">Lihat perlakuan pajak CV</button>
                                     </p>
                                 </div>
                             </details>
@@ -639,6 +640,8 @@
                                 <tbody id="rollup-table-body"></tbody>
                             </table>
                         </div>
+
+                        <div id="rollup-notes-box" class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4"></div>
 
                         <!-- Collapsible Accounting Reconciliation -->
                         <details class="gp-details rounded-lg" style="background: #FFFFFF; border: 1px solid var(--rule);">
@@ -1345,6 +1348,34 @@
 
                 const passedCount = res.checks.filter(function (c) { return c.pass; }).length;
                 const allOk = res.allChecksPassed;
+
+                // Dynamic Roll-Up Notes (Unit Payment + HWM Uniformity Consequence)
+                const seenHigherHwm = new Map();
+                res.tranches.forEach(function (tr) {
+                    if (tr.hwmNav > res.anchor.nextHwm + 0.01) {
+                        const key = tr.label + '|' + Math.round(tr.hwmNav * 100);
+                        if (!seenHigherHwm.has(key)) seenHigherHwm.set(key, tr);
+                    }
+                });
+                const higherHwmTranches = Array.from(seenHigherHwm.values());
+                const hwmNoteBody = higherHwmTranches.length > 0
+                    ? 'Konsekuensi yang perlu diketahui: proteksi HWM ' +
+                        higherHwmTranches.map(function (tr) {
+                            return '<strong>' + escapeHtml(tr.label) + ' (' + E.fmtRp(tr.hwmNav, 2) + ')</strong>';
+                        }).join(', ') +
+                        ' diseragamkan menjadi HWM baru <strong>' + E.fmtRp(res.anchor.nextHwm, 2) + '</strong>. <em>Full Roll-Up</em> mempertahankan nilai Rupiah nett LP, bukan HWM per seri.'
+                    : 'Seluruh <em>tranche</em> diseragamkan ke HWM baru <strong>' + E.fmtRp(res.anchor.nextHwm, 2) + '</strong> (Hurdle <strong>' + E.fmtRp(res.anchor.nextHurdle, 2) + '</strong>). <em>Full Roll-Up</em> mempertahankan nilai Rupiah nett LP tanpa mengurangi kepemilikan.';
+
+                document.getElementById('rollup-notes-box').innerHTML =
+                    '<div class="rounded-lg px-4 py-3" style="background: var(--cream); border: 1px solid var(--rule); border-left: 3px solid var(--navy-deep);">' +
+                        '<div class="text-[10.5px] font-bold uppercase tracking-wider mb-1" style="color: var(--navy-deep);">Fee GP Dibayar dalam Unit (Bukan Tunai)</div>' +
+                        '<p class="text-[11.5px] leading-relaxed m-0" style="color: var(--mid-navy);">Seluruh <em>performance fee</em> GP diterbitkan sebagai unit dalam <em>uniform unit class</em>, tidak ditarik keluar sebagai uang tunai. Jika NAV turun tahun berikutnya, nilai fee GP ikut turun bersama LP.</p>' +
+                    '</div>' +
+                    '<div class="rounded-lg px-4 py-3" style="background: var(--gold-soft); border: 1px solid #E4CE9E; border-left: 3px solid var(--gold);">' +
+                        '<div class="text-[10.5px] font-bold uppercase tracking-wider mb-1" style="color: var(--gold-text);">Konsekuensi Penyeragaman HWM</div>' +
+                        '<p class="text-[11.5px] leading-relaxed m-0" style="color: var(--navy);">' + hwmNoteBody + '</p>' +
+                    '</div>';
+
                 const reconSum = document.getElementById('recon-summary');
                 reconSum.innerHTML =
                     '<span class="flex items-center gap-2">' +

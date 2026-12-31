@@ -30,7 +30,7 @@
             title: 'NAV (Net Asset Value) / Unit',
             category: 'Unit & Roll-Up',
             badge: 'Valuasi',
-            definition: 'Harga wajar satu unit penyertaan di dalam partnership pada tanggal penilaian tertentu. NAV dihitung dari total nilai aset partnership setelah dikurangi liabilitas dan Tax Accrual (bila ada), dibagi total unit yang beredar.',
+            definition: 'Harga wajar satu unit penyertaan di dalam partnership pada tanggal penilaian tertentu, dihitung dari total aset nett dibagi jumlah unit beredar. NAV bulanan diterbitkan gross (dan sudah nett of foreign WHT untuk dividen asing yang terpotong di broker), sedangkan Performance Fee hanya dikristalisasi sekali setahun pada 31 Desember.',
             example: 'Formula: NAV / Unit = Total Aset Nett Partnership ÷ Total Unit Beredar. Misalnya aset Rp 225 jt dengan 225.000 unit menghasilkan NAV Rp 1.000/unit.',
         },
         {
@@ -62,7 +62,7 @@
             title: '25% Performance Fee (No Catch-Up)',
             category: 'Fee & Return',
             badge: 'Excess Return',
-            definition: 'Bagi hasil sebesar 25% yang dihitung hanya atas Excess Return—yaitu selisih NAV di atas batas Hurdle Rate. Tanpa mekanisme catch-up, sehingga GP tidak pernah mengambil bagian dari 5% return pertama milik LP.',
+            definition: 'Bagi hasil sebesar 25% yang dihitung hanya atas Excess Return—yaitu selisih NAV di atas batas Hurdle Rate. Tanpa mekanisme catch-up, sehingga GP tidak pernah mengambil bagian dari 5% return pertama milik LP. Performance Fee dibayar dalam bentuk unit (bukan uang tunai) dan tetap berada di dalam dana pada kelas unit yang sama dengan LP, sehingga jika NAV turun tahun berikutnya, nilai fee GP ikut turun bersama LP.',
             example: 'Formula: Fee / Unit = MAX(0, Effective NAV − Hurdle NAV) × 25%. Jika Effective NAV Rp 1.400 dan Hurdle Rp 1.050, maka Excess = Rp 350 dan Fee = Rp 87,50/unit.',
         },
         {
@@ -78,7 +78,7 @@
             title: 'Crystallization (Kristalisasi Fee)',
             category: 'Proteksi HWM',
             badge: 'Akhir Tahun',
-            definition: 'Proses penguncian dan realisasi Performance Fee di akhir tahun buku (31 Desember) jika Effective NAV melewati Hurdle Rate. Saat Crystallization terjadi, fee dikonversi menjadi unit baru bagi GP pada proses Full Roll-Up 1 Januari dan HWM aktif diperbarui.',
+            definition: 'Proses penguncian dan realisasi Performance Fee yang dilakukan sekali setahun pada akhir tahun buku (31 Desember) jika Effective NAV melewati Hurdle Rate. Saat Crystallization terjadi, penerbitan unit GP bukan penarikan tunai melainkan realokasi kepemilikan antar-sekutu (netral pajak CV) pada proses Full Roll-Up 1 Januari, dan HWM aktif diperbarui.',
             example: 'Catatan: Bila Effective NAV berada di bawah atau tepat di Hurdle Rate, tidak ada Crystallization—fee bernilai Rp 0 dan HWM tetap.',
         },
         {
@@ -94,7 +94,7 @@
             title: 'Tranche / Seri Setoran',
             category: 'Unit & Roll-Up',
             badge: 'Keadilan Timing',
-            definition: 'Setiap setoran modal pada tanggal berbeda dicatat sebagai Tranche (seri) terpisah selama tahun berjalan dengan Entry NAV, HWM, dan Hurdle sendiri. Tujuannya agar setoran yang masuk lebih belakangan tidak membayar fee atas kenaikan portofolio yang terjadi sebelum dana mereka masuk.',
+            definition: 'Setiap setoran modal pada tanggal berbeda dicatat sebagai Tranche (seri) terpisah selama tahun berjalan dengan Entry NAV, HWM, dan Hurdle sendiri. Unit setoran baru diterbitkan pada NAV penutupan bulan sebelumnya dan mulai aktif pada tanggal 1, sehingga top-up tidak mendilusi posisi lama maupun membuat dana baru membayar fee atas kenaikan sebelum dana tersebut masuk.',
             example: 'Contoh: Dana yang masuk pada NAV Rp 1.450 (Seri 2026-C) memiliki Hurdle Rp 1.522,50. Saat penutupan NAV Rp 1.400, seri tersebut membayar fee Rp 0.',
         },
         {
@@ -110,7 +110,7 @@
             title: 'Full Roll-Up (1 Januari)',
             category: 'Unit & Roll-Up',
             badge: 'Penyederhanaan Unit',
-            definition: 'Peleburan seluruh Tranche (Seri Induk, 2026-A, 2026-B, dan seterusnya) menjadi satu Uniform Unit Class setiap tanggal 1 Januari pada harga Anchor Nett NAV. Proses ini murni administratif untuk menyederhanakan pencatatan dan tidak mengubah Nilai Nett milik LP.',
+            definition: 'Peleburan seluruh Tranche (Seri Induk, 2026-A, 2026-B, dan seterusnya) menjadi satu Uniform Unit Class setiap tanggal 1 Januari pada harga Anchor Nett NAV. Proses ini menyederhanakan pencatatan dan mempertahankan nilai Rupiah nett LP. Konsekuensi yang perlu diketahui: Full Roll-Up mempertahankan nilai Rupiah nett LP, bukan HWM per seri—misalnya proteksi HWM Rp 1.450 pada Seri 2026-C ikut diseragamkan ke Anchor Nett NAV Rp 1.312,50.',
             example: 'Verifikasi: Total nilai post-roll-up seluruh partner selalu sama persis dengan Total Aset Nett partnership (selisih Rp 0).',
         },
         {
@@ -134,8 +134,16 @@
             title: 'Tax Accrual CV & Effective NAV',
             category: 'Struktur & Pajak',
             badge: 'Pajak Entitas',
-            definition: 'Cadangan kewajiban pajak penghasilan (PPh Badan) di level entitas CV atas Realized Gain dan dividen (setelah kredit pajak bila ada). Bila diaktifkan, Tax Accrual dikurangkan dari aset sebelum menghitung Effective NAV sehingga GP tidak memungut Performance Fee atas bagian pajak yang harus disetor ke negara.',
-            example: 'Formula: Effective NAV = (Total Aset Gross − Tax Accrual CV) ÷ Total Unit Beredar.',
+            definition: 'WHT dividen asing (mis. AS 15%, UK 0%) sudah terpotong di broker sehingga NAV bulanan sudah nett of foreign WHT. Estimasi PPh Badan atas Realized Gain dan dividen (dikurangi kredit PPh 24) diakru pada NAV final 31 Desember sebelum alokasi Performance Fee GP agar GP tidak memungut fee atas porsi pajak. Unrealized gain belum terutang PPh Badan hingga direalisasikan, dan penerbitan unit GP 31 Des merupakan realokasi kepemilikan antar-sekutu (netral pajak CV).',
+            example: 'Formula: Effective NAV = (Total Aset Gross − Tax Accrual CV) ÷ Total Unit Beredar. Selisih kecil saat pelaporan SPT Badan (maks. 30 April) dicatat sebagai penyesuaian pada tahun buku berikutnya.',
+        },
+        {
+            id: 'pajak-cv',
+            title: 'Pajak Level CV (Pasal 31E & Bebas Pajak Ganda)',
+            category: 'Struktur & Pajak',
+            badge: 'Bebas Pajak Ganda',
+            definition: 'PPh Badan atas laba portofolio dibayar di level CV dengan fasilitas Pasal 31E (tarif efektif 11% untuk omzet hingga Rp 4,8 miliar). Bagian laba yang diterima partner bukan objek PPh pribadi lagi (Pasal 4 ayat 3 huruf i UU PPh), sehingga tidak terjadi pajak ganda.',
+            example: 'Garis waktu penutupan pajak: laporan tahunan broker (IBKR) terbit awal Januari → akrual pajak dicatat pada NAV final 31 Des sebelum Full Roll-Up 1 Jan → penyesuaian selisih SPT Badan (paling lambat 30 April) pada tahun buku berikutnya.',
         },
         {
             id: 'lp-gp',
@@ -151,7 +159,7 @@
         {
             target: '#tour-pillars',
             title: 'Prinsip 0 / 5 / 25 Kemitraan Kita',
-            body: 'Empat pilar utama yang menyelaraskan kepentingan GP dan LP: 0% Management Fee, 5% Hurdle Rate sebagai milik penuh LP, 25% Performance Fee hanya atas Excess Return (no catch-up), serta proteksi Last Crystallized HWM (Opsi A).',
+            body: 'Empat pilar utama yang menyelaraskan kepentingan GP dan LP: 0% Management Fee, 5% Hurdle Rate sebagai milik penuh LP, 25% Performance Fee hanya atas Excess Return (no catch-up) yang dibayar dalam bentuk unit bukan uang tunai, serta proteksi Last Crystallized HWM (Opsi A).',
             tip: 'Klik ikon tanda tanya (?) di mana saja untuk membuka definisi di Glossary.',
         },
         {
@@ -175,7 +183,7 @@
         {
             target: '#tour-rollup',
             title: 'Full Roll-Up 1 Januari & Rekonsiliasi',
-            body: 'Pada awal tahun baru, seluruh Tranche dilebur menjadi satu Uniform Unit Class pada harga Anchor Nett NAV. Nilai Nett LP tidak berkurang sedikit pun, dan seluruh angka diverifikasi oleh 4 rekonsiliasi akuntansi otomatis (Selisih Rp 0).',
+            body: 'Pada awal tahun baru, seluruh Tranche dilebur menjadi satu Uniform Unit Class pada harga Anchor Nett NAV. Performance Fee GP diterbitkan sebagai unit (bukan uang tunai) sehingga ikut bergerak bersama NAV. Full Roll-Up mempertahankan nilai Rupiah nett LP dan menyeragamkan seluruh posisi ke satu HWM baru, terverifikasi oleh 4 rekonsiliasi akuntansi otomatis (Selisih Rp 0).',
         },
         {
             target: '#tour-multiyear',
