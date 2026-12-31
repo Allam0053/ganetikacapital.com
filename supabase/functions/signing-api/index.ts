@@ -1492,6 +1492,105 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: true, email_results: emailResults });
     }
 
+    if (action === 'update_envelope_status') {
+      if (!isAdmin) return jsonResponse({ error: 'Administrator access required.' }, 403);
+      const envelopeId = String(body?.envelope_id || '').trim();
+      const targetStatus = String(body?.target_status || '').trim();
+      const reason = String(body?.reason || '').trim();
+      const notifyParties = Boolean(body?.notify_parties);
+
+      if (!envelopeId) return jsonResponse({ error: 'envelope_id is required.' }, 400);
+      if (targetStatus !== 'superseded' && targetStatus !== 'voided') {
+        return jsonResponse({ error: 'Status transition must be either "superseded" or "voided".' }, 400);
+      }
+      if (!reason) {
+        return jsonResponse({ error: 'A brief reason or reference note is required for audit records.' }, 400);
+      }
+
+      const { data: env, error: envErr } = await supabaseAdmin
+        .from('signing_envelopes')
+        .select('*')
+        .eq('id', envelopeId)
+        .maybeSingle();
+      if (envErr) throw envErr;
+      if (!env) return jsonResponse({ error: 'Agreement not found.' }, 404);
+
+      const allowedTransitions: Record<string, string[]> = {
+        in_progress: ['voided'],
+        declined: ['voided'],
+        completed: ['superseded', 'voided'],
+      };
+      const allowed = allowedTransitions[env.status] || [];
+      if (!allowed.includes(targetStatus)) {
+        return jsonResponse({
+          error: `Cannot transition an agreement from "${env.status}" to "${targetStatus}".`,
+        }, 400);
+      }
+
+      const nowIso = new Date().toISOString();
+      const updatePayload: Record<string, unknown> = {
+        status: targetStatus,
+        status_reason: reason,
+        status_updated_at: nowIso,
+      };
+      if (targetStatus === 'voided') {
+        updatePayload.voided_at = nowIso;
+        updatePayload.void_reason = reason;
+      }
+
+      const { error: upErr } = await supabaseAdmin
+        .from('signing_envelopes')
+        .update(updatePayload)
+        .eq('id', envelopeId);
+      if (upErr) {
+        if (
+          upErr.code === '42703' ||
+          upErr.code === '23514' ||
+          String(upErr.message || '').includes('status_reason') ||
+          String(upErr.message || '').includes('status_check')
+        ) {
+          return jsonResponse({
+            error: 'Run supabase/migrations/20261231_agreement_lifecycle.sql in Supabase SQL Editor (Database) first.',
+          }, 400);
+        }
+        throw upErr;
+      }
+
+      await logAudit(envelopeId, 'envelope.status_changed', {
+        from_status: env.status,
+        to_status: targetStatus,
+        reason,
+        notify_parties: notifyParties,
+      });
+
+      const emailResults: EmailSendResult[] = [];
+      if (notifyParties) {
+        const { data: signers } = await supabaseAdmin
+          .from('envelope_signers')
+          .select('*')
+          .eq('envelope_id', envelopeId);
+        const allSigners = signers || [];
+        const signedCount = allSigners.filter((s) => s.status === 'signed').length;
+        for (const s of allSigners) {
+          emailResults.push(
+            await sendSigningEmail({
+              to: s.email,
+              recipientName: s.full_name,
+              template: targetStatus,
+              envelopeId,
+              envelopeTitle: env.title,
+              signingMode: env.signing_mode,
+              signedCount,
+              totalSigners: allSigners.length,
+              reason,
+            })
+          );
+        }
+      }
+
+      return jsonResponse({ ok: true, status: targetStatus, email_results: emailResults });
+    }
+
     if (action === 'get_download_url') {
       const envelopeId = String(body?.envelope_id || '').trim();
       const { data: env } = await supabaseAdmin

@@ -89,6 +89,7 @@
         const styles = {
             completed: 'background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;',
             signed: 'background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0;',
+            superseded: 'background:#F3F0E8;color:#6B5322;border:1px solid #D9C8A9;',
             in_progress: 'background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;',
             pending: 'background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;',
             waiting: 'background:#F1F5F9;color:#475569;border:1px solid #CBD5E1;',
@@ -99,6 +100,7 @@
         const defaultLabels = {
             completed: 'Fully Executed',
             signed: 'Signed',
+            superseded: 'Superseded',
             in_progress: 'In Progress',
             pending: 'Action Required',
             waiting: 'Waiting Turn',

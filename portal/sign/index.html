@@ -544,9 +544,12 @@
                 if (env.status === 'completed') {
                     statusBanner.classList.add('bg-emerald-50', 'text-emerald-900');
                     statusBannerText.innerHTML = '<strong>Fully Executed:</strong> All ' + total + ' parties have signed. The Certificate of Completion is appended to the final PDF.';
+                } else if (env.status === 'superseded') {
+                    statusBanner.classList.add('bg-[#F7F3EA]', 'text-[#6B5322]');
+                    statusBannerText.innerHTML = '<strong>Superseded:</strong> ' + cfg.escapeHtml(env.status_reason || 'This agreement has been superseded by a newer version.') + ' The historical executed PDF remains available for download.';
                 } else if (env.status === 'voided') {
                     statusBanner.classList.add('bg-gray-100', 'text-gray-700');
-                    statusBannerText.innerHTML = '<strong>Voided:</strong> ' + cfg.escapeHtml(env.void_reason || 'This agreement was voided by the administrator.');
+                    statusBannerText.innerHTML = '<strong>Voided:</strong> ' + cfg.escapeHtml(env.status_reason || env.void_reason || 'This agreement was voided by the administrator.');
                 } else if (env.status === 'declined') {
                     statusBanner.classList.add('bg-red-50', 'text-red-800');
                     statusBannerText.innerHTML = '<strong>Declined:</strong> Signing has stopped because a party declined this agreement.';

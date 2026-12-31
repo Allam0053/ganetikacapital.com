@@ -6,6 +6,7 @@ export type MailTemplateType =
   | 'gp_progress'
   | 'reminder'
   | 'completed'
+  | 'superseded'
   | 'voided'
   | 'declined';
 
@@ -161,6 +162,17 @@ export async function sendSigningEmail(opts: {
         'The final executed PDF with its Certificate of Completion is now archived and available for download in the Partner Portal.',
       ];
       ctaLabel = 'Download Executed PDF';
+      break;
+
+    case 'superseded':
+      subject = `Agreement Superseded: "${opts.envelopeTitle}"`;
+      heading = 'Agreement Superseded';
+      bodyParagraphs = [
+        `The previously executed agreement <strong>${safeTitle}</strong> has been formally marked as <strong>Superseded</strong> for archival purposes.`,
+        ...(opts.reason ? [`Reference / Reason: ${escapeHtml(opts.reason)}`] : []),
+        'The historical executed copy remains available for download in the Partner Portal for your records.',
+      ];
+      ctaLabel = 'View Archived Copy';
       break;
 
     case 'voided':

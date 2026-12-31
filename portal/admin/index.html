@@ -399,8 +399,8 @@
                     <button type="button" data-env-filter="all" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-primary-dark text-white cursor-pointer">All</button>
                     <button type="button" data-env-filter="in_progress" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">In Progress</button>
                     <button type="button" data-env-filter="draft" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">Drafts</button>
-                    <button type="button" data-env-filter="completed" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">Completed</button>
-                    <button type="button" data-env-filter="closed" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">Voided / Declined</button>
+                    <button type="button" data-env-filter="completed" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">Executed</button>
+                    <button type="button" data-env-filter="closed" class="env-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">Archived</button>
                 </div>
 
                 <div id="admin-agreements-loading" class="hidden space-y-4">
@@ -537,6 +537,51 @@
                 </form>
             </div>
         </div>
+
+        <!-- ================= STATUS TRANSITION MODAL ================= -->
+        <div id="status-modal" class="modal-overlay">
+            <div class="bg-white rounded-xl shadow-2xl border border-gray-100 p-8 w-full max-w-md mx-6" style="border-radius: 12px;">
+                <div class="flex justify-between items-start mb-4 gap-3">
+                    <div>
+                        <h3 id="status-modal-title" class="text-2xl font-bold text-primary-dark" style="font-size: 20px;">Update Agreement Status</h3>
+                        <p id="status-modal-subtitle" class="text-xs text-gray-500 mt-1"></p>
+                    </div>
+                    <button type="button" id="status-modal-close" class="text-gray-400 hover:text-gray-600 focus:outline-none cursor-pointer">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <form id="status-form" class="space-y-4">
+                    <div id="status-modal-alert" class="hidden p-3 rounded-lg text-xs border break-words"></div>
+                    <input type="hidden" id="status-envelope-id">
+                    <input type="hidden" id="status-target-value">
+
+                    <div>
+                        <label for="status-reason-input" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">Reason / Reference Note</label>
+                        <textarea id="status-reason-input" rows="3" required placeholder="e.g. Replaced by 2027 Amended Fee Schedule"
+                            class="w-full px-3.5 py-2.5 rounded-lg border border-gray-200 focus:outline-none focus:border-gold bg-[#FAF8F5] text-sm"></textarea>
+                    </div>
+
+                    <label class="flex items-start gap-2.5 text-xs text-gray-700 leading-relaxed cursor-pointer">
+                        <input type="checkbox" id="status-notify-checkbox" class="mt-0.5 rounded border-gray-300">
+                        <span>Send formal email notice to all parties via <strong>gp@ganetikacapital.com</strong></span>
+                    </label>
+
+                    <div class="flex gap-3 pt-2">
+                        <button type="button" id="status-cancel-btn"
+                            class="w-1/2 py-2.5 px-4 rounded-lg border border-gray-200 hover:bg-gray-50 text-gray-700 font-semibold transition text-sm cursor-pointer">
+                            Cancel
+                        </button>
+                        <button type="submit" id="status-submit-btn"
+                            class="w-1/2 py-2.5 px-4 rounded-lg bg-primary-dark hover:bg-gold text-white font-semibold transition text-sm shadow-md cursor-pointer">
+                            Confirm
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </main>
 
     <!-- Footer -->
@@ -590,6 +635,118 @@
             const adminPartnersEmpty = document.getElementById('admin-partners-empty');
             let partnersCache = [];
             let currentAdminEmail = '';
+
+            // Status Transition Modal Elements
+            const statusModal = document.getElementById('status-modal');
+            const statusModalTitle = document.getElementById('status-modal-title');
+            const statusModalSubtitle = document.getElementById('status-modal-subtitle');
+            const statusModalClose = document.getElementById('status-modal-close');
+            const statusForm = document.getElementById('status-form');
+            const statusModalAlert = document.getElementById('status-modal-alert');
+            const statusEnvelopeId = document.getElementById('status-envelope-id');
+            const statusTargetValue = document.getElementById('status-target-value');
+            const statusReasonInput = document.getElementById('status-reason-input');
+            const statusNotifyCheckbox = document.getElementById('status-notify-checkbox');
+            const statusCancelBtn = document.getElementById('status-cancel-btn');
+            const statusSubmitBtn = document.getElementById('status-submit-btn');
+
+            function closeAllManageMenus() {
+                document.querySelectorAll('.manage-dropdown-menu').forEach((m) => m.classList.add('hidden'));
+            }
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.manage-menu-wrap')) {
+                    closeAllManageMenus();
+                }
+            });
+
+            function openStatusModal(env, targetStatus) {
+                closeAllManageMenus();
+                statusEnvelopeId.value = env.id;
+                statusTargetValue.value = targetStatus;
+                statusReasonInput.value = '';
+                statusNotifyCheckbox.checked = false;
+                statusModalAlert.classList.add('hidden');
+                statusSubmitBtn.disabled = false;
+
+                if (targetStatus === 'superseded') {
+                    statusModalTitle.textContent = 'Mark Agreement as Superseded';
+                    statusModalSubtitle.textContent = '"' + env.title + '" will remain archived and downloadable for audit records.';
+                    statusReasonInput.placeholder = 'e.g. Replaced by 2027 Amended Fee Schedule';
+                    statusSubmitBtn.textContent = 'Mark Superseded';
+                    statusSubmitBtn.className = 'w-1/2 py-2.5 px-4 rounded-lg bg-primary-dark hover:bg-gold text-white font-semibold transition text-sm shadow-md cursor-pointer';
+                } else {
+                    statusModalTitle.textContent = env.status === 'completed' ? 'Rescind / Void Agreement' : 'Void Agreement';
+                    statusModalSubtitle.textContent = '"' + env.title + '" will be permanently marked Voided. This action cannot be reversed.';
+                    statusReasonInput.placeholder = 'e.g. Issued in error or rescinded by mutual consent';
+                    statusSubmitBtn.textContent = 'Confirm Void';
+                    statusSubmitBtn.className = 'w-1/2 py-2.5 px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold transition text-sm shadow-md cursor-pointer';
+                }
+
+                statusModal.classList.add('active');
+                statusReasonInput.focus();
+            }
+
+            function closeStatusModal() {
+                statusModal.classList.remove('active');
+                statusForm.reset();
+            }
+
+            if (statusModalClose) statusModalClose.addEventListener('click', closeStatusModal);
+            if (statusCancelBtn) statusCancelBtn.addEventListener('click', closeStatusModal);
+            if (statusModal) {
+                statusModal.addEventListener('click', (e) => {
+                    if (e.target === statusModal) closeStatusModal();
+                });
+            }
+
+            if (statusForm) {
+                statusForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    const envelopeId = statusEnvelopeId.value;
+                    const targetStatus = statusTargetValue.value;
+                    const reason = statusReasonInput.value.trim();
+                    const notifyParties = Boolean(statusNotifyCheckbox.checked);
+
+                    if (!reason) {
+                        statusModalAlert.className = 'p-3 rounded-lg text-xs border bg-red-50 text-red-700 border-red-200';
+                        statusModalAlert.textContent = 'Please provide a reason or reference note.';
+                        statusModalAlert.classList.remove('hidden');
+                        return;
+                    }
+
+                    statusSubmitBtn.disabled = true;
+                    const oldText = statusSubmitBtn.textContent;
+                    statusSubmitBtn.textContent = 'Updating...';
+                    try {
+                        const res = await window.GanetikaSigning.callSigningApi(supabaseClient, 'update_envelope_status', {
+                            envelope_id: envelopeId,
+                            target_status: targetStatus,
+                            reason: reason,
+                            notify_parties: notifyParties
+                        });
+                        closeStatusModal();
+                        const results = res.email_results || [];
+                        const failed = results.filter((r) => !r.sent);
+                        const label = targetStatus === 'superseded' ? 'marked as Superseded' : 'voided';
+                        if (notifyParties && failed.length > 0) {
+                            const details = failed.map((r) => r.to + ': ' + (r.error || 'failed')).join(' | ');
+                            showAgreementsAlert('Agreement ' + label + ', but email notice failed: ' + details, 'error');
+                        } else if (notifyParties && results.length > 0) {
+                            showAgreementsAlert('Agreement ' + label + ' and formal notice sent to all parties.', 'green');
+                        } else {
+                            showAgreementsAlert('Agreement ' + label + ' for archival records.', 'green');
+                        }
+                        await fetchEnvelopes();
+                    } catch (err) {
+                        statusModalAlert.className = 'p-3 rounded-lg text-xs border bg-red-50 text-red-700 border-red-200 break-words';
+                        statusModalAlert.textContent = err.message || 'Failed to update status.';
+                        statusModalAlert.classList.remove('hidden');
+                    } finally {
+                        statusSubmitBtn.disabled = false;
+                        statusSubmitBtn.textContent = oldText;
+                    }
+                });
+            }
 
             // UI Sections
             const authLoadingSection = document.getElementById('auth-loading-section');
@@ -1329,7 +1486,9 @@
 
                 const filtered = envelopesCache.filter((env) => {
                     if (currentEnvelopeFilter === 'all') return true;
-                    if (currentEnvelopeFilter === 'closed') return env.status === 'voided' || env.status === 'declined';
+                    if (currentEnvelopeFilter === 'closed') {
+                        return env.status === 'superseded' || env.status === 'voided' || env.status === 'declined';
+                    }
                     return env.status === currentEnvelopeFilter;
                 });
 
@@ -1362,6 +1521,22 @@
                         `;
                     }).join('');
 
+                    const statusNote = (env.status === 'superseded' || env.status === 'voided') && (env.status_reason || env.void_reason)
+                        ? `<div class="text-xs italic text-gray-500 mt-0.5">${env.status === 'superseded' ? 'Superseded note' : 'Void reason'}: ${escapeHtml(env.status_reason || env.void_reason)}</div>`
+                        : '';
+
+                    const manageItems = [];
+                    if (env.status === 'completed') {
+                        manageItems.push(`<button type="button" data-env-action="mark_superseded" data-id="${env.id}" class="w-full text-left px-3.5 py-2 text-xs font-medium text-primary-dark hover:bg-gray-100 cursor-pointer">Mark as Superseded…</button>`);
+                        manageItems.push(`<button type="button" data-env-action="mark_voided" data-id="${env.id}" class="w-full text-left px-3.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer">Rescind / Void…</button>`);
+                    } else if (env.status === 'in_progress' || env.status === 'declined') {
+                        manageItems.push(`<button type="button" data-env-action="mark_voided" data-id="${env.id}" class="w-full text-left px-3.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 cursor-pointer">Void Agreement…</button>`);
+                    }
+                    if (manageItems.length > 0) {
+                        manageItems.push(`<div class="border-t border-gray-200 my-1"></div>`);
+                    }
+                    manageItems.push(`<button type="button" data-env-action="delete_envelope" data-id="${env.id}" class="w-full text-left px-3.5 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 cursor-pointer">Delete Record</button>`);
+
                     const card = document.createElement('div');
                     card.className = 'bg-gray-50 border border-gray-200 rounded-xl p-5 space-y-4';
                     card.innerHTML = `
@@ -1377,6 +1552,7 @@
                                 <div class="text-xs text-gray-500">
                                     Created ${cfg.formatDateTime(env.created_at)} • Progress: <strong>${signedCount} / ${total} Signed (${pct}%)</strong>
                                 </div>
+                                ${statusNote}
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
                                 ${env.status === 'draft'
@@ -1389,8 +1565,14 @@
                                        <button type="button" data-env-action="copy" data-id="${env.id}" class="edit-btn">Copy Link</button>
                                        ${env.status === 'in_progress' ? `<button type="button" data-env-action="remind" data-id="${env.id}" class="edit-btn">Remind</button>` : ''}
                                        <button type="button" data-env-action="download" data-id="${env.id}" class="edit-btn">Download PDF</button>
-                                       ${(env.status === 'in_progress' || env.status === 'declined') ? `<button type="button" data-env-action="void" data-id="${env.id}" class="delete-btn">Void</button>` : ''}
-                                       <button type="button" data-env-action="delete_envelope" data-id="${env.id}" class="delete-btn">Delete</button>`
+                                       <div class="relative manage-menu-wrap inline-block">
+                                           <button type="button" data-manage-toggle="1" class="edit-btn" style="margin-right:0 !important;">
+                                               <span>Manage ▾</span>
+                                           </button>
+                                           <div class="manage-dropdown-menu hidden absolute right-0 mt-1 w-48 bg-white border border-gray-200 rounded-lg shadow-xl py-1 z-30">
+                                               ${manageItems.join('')}
+                                           </div>
+                                       </div>`
                                 }
                             </div>
                         </div>
@@ -1416,10 +1598,30 @@
                         </div>
                     `;
 
+                    const manageToggle = card.querySelector('[data-manage-toggle]');
+                    if (manageToggle) {
+                        manageToggle.addEventListener('click', (ev) => {
+                            ev.stopPropagation();
+                            const menu = manageToggle.nextElementSibling;
+                            const isHidden = menu.classList.contains('hidden');
+                            closeAllManageMenus();
+                            if (isHidden) menu.classList.remove('hidden');
+                        });
+                    }
+
                     card.querySelectorAll('[data-env-action]').forEach((btn) => {
                         btn.addEventListener('click', async () => {
                             const action = btn.dataset.envAction;
                             const id = btn.dataset.id;
+                            if (action === 'mark_superseded') {
+                                openStatusModal(env, 'superseded');
+                                return;
+                            }
+                            if (action === 'mark_voided') {
+                                openStatusModal(env, 'voided');
+                                return;
+                            }
+                            closeAllManageMenus();
                             btn.disabled = true;
                             try {
                                 if (action === 'copy') {
